@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "code": "PRJ-001",
+      "match": "示例项目 关键词",
+      "auto": true,
+      "ignored": [],
+      "scanDirs": [
+        "D:/资料/示例项目文档"
+      ],
+      "stages": [
+        {
+          "name": "需求与设计",
+          "status": "进行中",
+          "note": "示例环节：可按需改名、增删",
+          "keywords": "需求 设计 方案",
+          "links": [
+            "D:/资料/示例项目文档/需求说明_V2.pdf"
+          ],
+          "versions": {}
+        },
+        {
+          "name": "交付与验收",
+          "status": "待验收",
+          "note": "",
+          "keywords": "验收 交付 报告",
+          "links": [],
+          "versions": {}
+        }
+      ]
+    }
+  ]
+}

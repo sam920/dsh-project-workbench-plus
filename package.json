@@ -1,0 +1,66 @@
+{
+  "name": "dsh-project-workbench-plus",
+  "version": "0.3.0",
+  "type": "module",
+  "description": "项目工作台增强版：自检 DSH 对话并归纳项目档案、阶段、版本与内容作品，支持环节产出、项目脑图、项目专属对话与本地文档直开。",
+  "license": "MIT",
+  "author": "B3DDD",
+  "icon": "icon.svg",
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "project-management",
+    "workbench"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs/DETAIL.md",
+    "assets",
+    "screenshots.json",
+    "CHANGELOG.md",
+    "NOTICE.md",
+    "icon.svg",
+    "LICENSE",
+    "README.md",
+    "examples"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.4 || ^0.4.0-rc.1"
+  },
+  "scripts": {
+    "test": "node --test --test-isolation=none tests/*.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "contributors": [
+    "sam920",
+    "dsh-project-workbench-plus contributors"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sam920/dsh-project-workbench-plus.git"
+  },
+  "homepage": "https://github.com/sam920/dsh-project-workbench-plus#readme",
+  "bugs": {
+    "url": "https://github.com/sam920/dsh-project-workbench-plus/issues"
+  }
+}

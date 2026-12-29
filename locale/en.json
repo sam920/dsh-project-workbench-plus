@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Project workbench",
+    "description": "Too many code projects to track in your head? Project Workbench scans your DSH conversations, asks before registering projects, and keeps stages, versions, status updates, releases and content works—including archived conversations—in one place.",
+    "detail": "docs/DETAIL.md"
+  }
+}

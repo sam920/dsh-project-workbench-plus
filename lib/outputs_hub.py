@@ -1,0 +1,479 @@
+"""Optional 环节产出 (stage outputs) exporter for dsh-project-workbench-plus.
+
+Reads (all optional, read-only):
+  <DSH_HOME>/storages/project-workbench/outputs.v1.json   stage config / links / match rules
+  <DSH_HOME>/storages/project-workbench/state.v1.json     projectId / code / name of every project
+  <DSH_HOME>/storages/project-workbench/ledger.json       optional delivery ledger context
+Prints one JSON document to stdout for lib/hub.js.
+
+outputs.v1.json (minimal schema):
+{
+  "version": 1,
+  "projects": [
+    {
+      "projectId": "prj-...",          # or "code": "PRJ-001" / "name" to match a workbench project
+      "match": "term1 term2",          # whitespace-separated OR terms; "a+b" = AND inside a term
+      "auto": true,
+      "ignored": ["file-or-title"],
+      "scanDirs": ["D:/docs"],         # extra non-recursive directories to scan
+      "stages": [
+        {
+          "name": "需求与设计",
+          "status": "进行中",
+          "note": "这个环节在等什么",
+          "keywords": "需求 设计",       # whitespace-separated OR terms ("a+b" = AND)
+          "links": ["C:/docs/spec.pdf", "@family-name"],   # absolute paths or @ledger-family
+          "versions": {}
+        }
+      ]
+    }
+  ]
+}
+
+It is read-only: auto-discovered links are applied to an in-memory copy only and
+recomputed on every call. File contents are never modified or archived here.
+"""
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def dsh_home():
+    """Resolve DSH_HOME without assuming the plugin sits inside a workspace."""
+    env = os.environ.get("DSH_HOME")
+    if env:
+        return Path(env).resolve()
+    for cand in (HERE, *HERE.parents):
+        try:
+            if (cand / "storages" / "project-workbench").is_dir():
+                return cand
+            if cand.name == ".dsh":
+                return cand
+            if (cand / "storages").is_dir() and (cand / "profiles").is_dir():
+                return cand
+            if (cand / ".dsh" / "storages" / "project-workbench").is_dir():
+                return cand / ".dsh"
+        except OSError:
+            continue
+    return Path.home() / ".dsh"
+
+
+STORE = Path(os.environ.get("WORKBENCH_STORE") or (dsh_home() / "storages" / "project-workbench"))
+OUTPUTS_DB = Path(os.environ.get("WORKBENCH_OUTPUTS_DB") or (STORE / "outputs.v1.json"))
+STATE_DB = Path(os.environ.get("WORKBENCH_STATE_DB") or (STORE / "state.v1.json"))
+LEDGER = Path(os.environ.get("WORKBENCH_LEDGER") or (STORE / "ledger.json"))
+DL = Path(os.environ.get("WORKBENCH_DOWNLOADS_DIR") or (Path.home() / "Downloads"))
+
+TYPES = set(".pdf .docx .xlsx .pptx .doc .xls .ppt .md .tex .zip .epub .mobi .txt .csv .png .jpg .jpeg .json .ris .bib .html .tsv .svg .webp .tif .rtf .mp4 .mov .webm .mkv .avi .m4v .gif .mp3 .wav .m4a .srt .vtt".split())
+
+# Kept empty by default: projects can define per-stage `keywords` in outputs.v1.json.
+DEFAULTS = {}
+
+groups = {}
+context = {}
+
+
+def family(path):
+    m = re.fullmatch(r"(.+?)[_ -]?[vV](\d+(?:\.\d+)*)(?:_\d{8})?", path.stem)
+    if m:
+        return m.group(1), m.group(2)
+    m = re.fullmatch(r"(.+?)[_ -]?[vV](\d+(?:\.\d+)*[a-zA-Z])(?:_\d{8})?", path.stem)
+    if m:
+        return m.group(1), m.group(2).lower()
+    m = re.fullmatch(r"(.+?)[_ -]?第(\d+)版", path.stem)
+    if m:
+        return m.group(1), m.group(2)
+    return path.stem, ""
+
+
+def number(v):
+    v = (v or "").strip().lower()
+    if not v:
+        return ()
+    m = re.fullmatch(r"(\d+(?:\.\d+)*)([a-z]?)", v)
+    if not m:
+        return ()
+    parts = [int(x) for x in m.group(1).split(".")]
+    if m.group(2):
+        parts.append((ord(m.group(2)) - 96) / 1000.0)
+    return tuple(parts)
+
+
+def catalog():
+    """Group optional delivery-ledger outputs by document family for '@family' links."""
+    context.clear()
+    result = {}
+    try:
+        records = json.loads(LEDGER.read_text("utf-8-sig")).get("records", [])
+    except Exception:
+        records = []
+    for r in records:
+        f = Path(str(r.get("output_path") or ""))
+        if f.suffix.lower() in TYPES:
+            key = "@" + family(f)[0]
+            result.setdefault(key, []).append((f, r.get("src_paths") or []))
+            context.setdefault(key, set()).add(str(r.get("workspace", "")) + " " + str(r.get("task", "")))
+    return result
+
+
+def rules(p):
+    return p.get("match") or p.get("name", "")
+
+
+def matches(text, rule):
+    if isinstance(rule, (list, tuple)):
+        rule = " ".join(str(item) for item in rule)
+    return any(
+        parts and all(w in text.casefold() for w in parts)
+        for term in str(rule or "").casefold().split()
+        if (parts := list(filter(None, term.split("+"))))
+    )
+
+
+def scan_dirs(p, links):
+    dirs = set()
+    env = os.environ.get("WORKBENCH_SCAN_DIRS")
+    if env:
+        for part in env.split(os.pathsep):
+            if part.strip():
+                try:
+                    d = Path(part.strip()).expanduser()
+                    if d.is_dir():
+                        dirs.add(d.resolve())
+                except OSError:
+                    pass
+    for item in p.get("scanDirs", []) or []:
+        try:
+            d = Path(str(item)).expanduser()
+            if d.is_dir():
+                dirs.add(d.resolve())
+        except OSError:
+            pass
+    for k in links:
+        if str(k).startswith("@"):
+            continue
+        try:
+            f = Path(str(k)).expanduser()
+            if f.is_dir():
+                dirs.add(f.resolve())
+            elif f.is_file():
+                dirs.add(f.resolve().parent)
+        except OSError:
+            pass
+    try:
+        if DL.is_dir():
+            dirs.add(DL.resolve())
+    except OSError:
+        pass
+    return sorted(dirs)
+
+
+def discover(p, apply=False):
+    """Find matching outputs for one project; auto-assigned links stay in memory."""
+    stages = p.get("stages")
+    if not isinstance(stages, list):
+        stages = []
+    ignored = set(p.get("ignored", []))
+    links = {k for s in stages for k in (s.get("links", []) or [])}
+    linked = {family(Path(str(k)).expanduser())[0] for k in links if not str(k).startswith("@")}
+    seen = set()
+    pending = []
+    dirs = scan_dirs(p, links)
+
+    def consider(key, title, indirect=False):
+        if key in links or key in ignored or title in ignored or not (indirect or matches(title, rules(p))):
+            return
+        hits = [
+            i for i, s in enumerate(stages)
+            if matches(title, s.get("keywords") or DEFAULTS.get(s.get("name", ""), s.get("name", "")))
+        ]
+        if len(hits) == 1 and p.get("auto", True) and apply and not indirect:
+            stage = stages[hits[0]]
+            if not isinstance(stage.get("links"), list):
+                stage["links"] = []
+            stage["links"].append(key)
+            p.setdefault("added", []).append(key)
+            links.add(key)
+        else:
+            pending.append(dict(key=key, title=title, hits=hits, indirect=indirect))
+
+    for key, versions in groups.items():
+        title = key[1:]
+        indirect = not matches(title, rules(p))
+        if indirect and (key in links or not any(matches(c, rules(p)) for c in context.get(key, ()))):
+            continue
+        valid = [f for f, _ in versions if not str(f).startswith("\\") and f.is_file()]
+        if valid:
+            seen.update(f.name for f in valid)
+            if title not in linked:
+                consider(key, title, indirect)
+    for folder in dirs:
+        try:
+            for f in folder.iterdir():
+                if f.name.startswith(("~", ".")) or f.name in seen or f.suffix.lower() not in TYPES:
+                    continue
+                title, v = family(f)
+                if v and (title in linked or "@" + title in links):
+                    continue
+                if matches(f.stem, rules(p)) and f.is_file():
+                    consider(str(f), family(f)[0])
+        except OSError:
+            continue
+    return pending
+
+
+def file_entry(p):
+    try:
+        st = p.stat()
+    except Exception:
+        return None
+    suffix = p.suffix.lower()
+    return {
+        "name": p.name,
+        "path": str(p),
+        "type": suffix[1:].upper() if suffix else "目录",
+        "version": family(p)[1],
+        "date": time.strftime("%Y-%m-%d", time.localtime(st.st_mtime)),
+        "source": False,
+    }
+
+
+def track(stage, item):
+    """Read-only subset of the stage version history."""
+    book = stage.get("versions", {}) or {}
+    history = book.get(item["name"], []) or []
+    latest = max((number(r.get("version")) for r in history), default=())
+    previous = next((r.get("version", "") for r in reversed(history) if number(r.get("version")) == latest), "")
+    live = [f for f in item["files"] if not f.get("source") and f.get("type") != "目录"]
+    unread = 0
+    for r in reversed(history):
+        original = str(r.get("original", ""))
+        if Path(original).suffix.lower() not in TYPES:
+            continue
+        if r.get("unread"):
+            unread += 1
+    item.update(
+        warnings=[],
+        unread=unread,
+        highest=previous,
+        missingLatest=bool(history and (not live or number(live[0].get("version")) < latest)),
+    )
+
+
+def expand(s):
+    grouped = {}
+
+    def add(key, f, source=False):
+        if not f.is_absolute() or str(f).startswith("\\\\") or not f.exists():
+            return
+        folder = f.is_dir()
+        if not folder and f.suffix.lower() not in TYPES:
+            return
+        name, v = family(f)
+        g = grouped.setdefault(key, {})
+        if str(f) not in g or not source:
+            g[str(f)] = dict(
+                path=str(f),
+                version=v,
+                source=source,
+                type="目录" if folder else f.suffix[1:].upper(),
+                date=time.strftime("%Y-%m-%d", time.localtime(f.stat().st_mtime)),
+            )
+
+    def siblings(path, name):
+        found = []
+        try:
+            for f in path.parent.iterdir():
+                if f.suffix.lower() in TYPES and not f.name.startswith(("~", ".")):
+                    title, v = family(f)
+                    if title == name and v:
+                        found.append(f)
+        except OSError:
+            pass
+        return found
+
+    for k in s.get("links", []) or []:
+        key_str = str(k)
+        name = key_str[1:] if key_str.startswith("@") else family(Path(key_str).expanduser())[0]
+        grouped.setdefault(name, {})
+        found = list(groups.get("@" + name, []))
+        if not key_str.startswith("@"):
+            manual = Path(key_str).expanduser()
+            if manual.is_dir():
+                add(name, manual)
+                continue
+            found.append((manual, []))
+        for f, src in found:
+            add(name, f)
+            if f.is_absolute() and not str(f).startswith("\\\\") and f.exists():
+                for other in siblings(f, name):
+                    if other.is_file() and not other.is_symlink():
+                        add(name, other)
+            if f.exists():
+                for path in src:
+                    try:
+                        add(name, Path(path).expanduser(), True)
+                    except Exception:
+                        pass
+
+    def order(x):
+        n = number(x["version"])
+        return (x["source"], tuple(-v for v in n) if n else (0,),
+                x["type"] != "PDF", x["type"] in ["ZIP", "MD", "TEX"])
+
+    items = [dict(name=n, files=sorted(fs.values(), key=order)) for n, fs in grouped.items()]
+    for item in items:
+        track(s, item)
+    out = dict({k: v for k, v in s.items() if k != "versions"}, items=items)
+    out.setdefault("unread", sum(int(i.get("unread") or 0) for i in items))
+    return out
+
+
+def pending_item(entry):
+    key = entry.get("key", "")
+    title = entry.get("title", "") or (key[1:] if key.startswith("@") else Path(key).stem)
+    if key.startswith("@"):
+        paths = [f for f, _ in groups.get(key, [])]
+    else:
+        paths = [Path(str(key)).expanduser()]
+    found = set()
+    for f in paths:
+        try:
+            if not f.is_file():
+                continue
+            fam = family(f)[0]
+            for other in f.parent.iterdir():
+                if other.is_file() and other.suffix.lower() in TYPES and family(other)[0] == fam:
+                    found.add(other.resolve())
+            found.add(f.resolve())
+        except OSError:
+            continue
+
+    def vkey(p):
+        n = number(family(p)[1])
+        return (tuple(-x for x in n) if n else (0,), p.suffix.lower() != ".pdf", p.name)
+
+    files = [e for e in (file_entry(p) for p in sorted(found, key=vkey)) if e]
+    return {"name": title, "unread": 0, "missingLatest": False, "highest": "", "warnings": [], "files": files, "pending": True}
+
+
+def snapshot_project(entry):
+    stages = []
+    for st in entry.get("stages", []) or []:
+        if not isinstance(st, dict):
+            continue
+        items = []
+        for it in expand(st).get("items", []):
+            files = []
+            seen_files = set()
+            for f in it.get("files", []):
+                raw_path = f.get("path", "")
+                try:
+                    key = str(Path(raw_path).resolve()).lower()
+                except Exception:
+                    key = str(raw_path).lower()
+                if not key or key in seen_files:
+                    continue
+                seen_files.add(key)
+                files.append({
+                    "name": Path(raw_path).name,
+                    "path": raw_path,
+                    "type": f.get("type", ""),
+                    "version": f.get("version", "") or "",
+                    "date": f.get("date", "") or "",
+                    "source": bool(f.get("source")),
+                })
+            items.append({
+                "name": it.get("name", ""),
+                "unread": int(it.get("unread") or 0),
+                "missingLatest": bool(it.get("missingLatest")),
+                "highest": it.get("highest", "") or "",
+                "warnings": it.get("warnings", []) or [],
+                "files": files,
+            })
+        stages.append({
+            "name": st.get("name", ""),
+            "status": st.get("status", "") or "待梳理",
+            "note": st.get("note", "") or "",
+            "branches": st.get("branches", []) or [],
+            "unread": sum(int(i.get("unread") or 0) for i in items),
+            "items": items,
+        })
+    try:
+        pending = [pending_item(x) for x in discover(entry, apply=False)]
+    except Exception:
+        pending = []
+    pending = [item for item in pending if item["files"]]
+    return {"name": entry.get("name", ""), "stages": stages, "pending": pending}
+
+
+def load_json(path, fallback):
+    try:
+        return json.loads(Path(path).read_text("utf-8"))
+    except Exception:
+        return fallback
+
+
+def build():
+    global groups, context
+    outputs = load_json(OUTPUTS_DB, {"projects": []})
+    state = load_json(STATE_DB, {"projects": []})
+    configs = outputs.get("projects", []) if isinstance(outputs, dict) else []
+    if not isinstance(configs, list):
+        configs = []
+    workbench_projects = state.get("projects", []) if isinstance(state, dict) else []
+    if not isinstance(workbench_projects, list):
+        workbench_projects = []
+    groups = catalog()
+
+    by_id = {}
+    by_code = {}
+    by_name = {}
+    for c in configs:
+        if not isinstance(c, dict):
+            continue
+        if c.get("projectId"):
+            by_id[str(c["projectId"])] = c
+        if c.get("code"):
+            by_code[str(c["code"]).upper()] = c
+        if c.get("name"):
+            by_name[str(c["name"])] = c
+
+    chosen = []
+    for wp in workbench_projects:
+        if not isinstance(wp, dict):
+            continue
+        wp_code = str(wp.get("code", "")).upper()
+        c = by_id.get(str(wp.get("id", ""))) or (by_code.get(wp_code) if wp_code else None) or by_name.get(str(wp.get("name", "")))
+        chosen.append((wp, c))
+
+    out = []
+    for wp, entry in chosen:
+        if not isinstance(entry, dict):
+            out.append({"projectId": wp.get("id", ""), "code": wp.get("code", ""), "name": wp.get("name", ""), "stages": [], "pending": []})
+            continue
+        if not isinstance(entry.get("stages"), list):
+            entry["stages"] = []
+        try:
+            discover(entry, apply=True)
+        except Exception:
+            pass
+        snap = snapshot_project(entry)
+        snap["projectId"] = wp.get("id", "")
+        snap["code"] = wp.get("code", "") or entry.get("code", "")
+        snap["name"] = wp.get("name", "") or entry.get("name", "")
+        out.append(snap)
+    return {"generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"), "source": "project-workbench/outputs.v1.json", "projects": out, "archive": {}}
+
+
+if __name__ == "__main__":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+    print(json.dumps(build(), ensure_ascii=False))

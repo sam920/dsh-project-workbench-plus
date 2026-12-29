@@ -1,0 +1,144 @@
+﻿import { createWorkbenchApi, API_PREFIX } from './lib/http.js'
+import { detachProjectChats, projectContextText, projectForSession } from './lib/context.js'
+import { WorkbenchStore } from './lib/store.js'
+import { workbenchToolsForExposure } from './lib/tools.js'
+import { WorkbenchService } from './lib/workbench.js'
+
+export const name = 'project-workbench'
+export const inject = ['tools', 'sessionQuery']
+
+/**
+ * @param {any} ctx
+ * @param {{stateFile?: string}} [config]
+ */
+export function apply(ctx, config = {}) {
+  const store = new WorkbenchStore({ file: config?.stateFile || undefined })
+  const service = new WorkbenchService({
+    store,
+    sessionQuery: ctx.sessionQuery,
+    sessionPersistence: ctx.get('sessionPersistence'),
+    workspaceRegistry: ctx.get('workspaceRegistry'),
+    getLlm: () => ctx.get('llm'),
+    getDefaultModel: () => ctx.get('agentDefaultModel'),
+  })
+  service.getClientInfo = () => {
+    try {
+      const modules = ctx.get('clientModules')
+      if (!modules) return { available: false }
+      const id = 'dsh-project-workbench-plus'
+      const graph = typeof modules.graph === 'function' ? modules.graph() : null
+      const row = graph?.entries?.find((entry) => entry?.id === id) || null
+      const baseline = typeof modules.artifactBaseline === 'function' ? modules.artifactBaseline(id) : null
+      return {
+        available: true,
+        graphRevision: graph?.rev || null,
+        row,
+        clientPath: typeof modules.clientPath === 'function' ? modules.clientPath(id) : null,
+        baseline,
+      }
+    } catch (error) {
+      return { available: false, error: String(error?.message || error) }
+    }
+  }
+  const ready = service.init()
+
+  // Agent tools are optional sugar: the sidebar UI, HTTP API, startup scan and
+  // scheduled review timer work without them. Default to one small gateway so
+  // a rarely used workbench does not occupy nine tool schemas in every chat.
+  // Set config.agentToolMode to "full" for the legacy nine tools, or "none"
+  // to keep only the main trunk.
+  const toolMode = config?.agentToolMode === 'full'
+    ? 'full'
+    : config?.agentToolMode === 'none' ? 'none' : 'gateway'
+  const tools = workbenchToolsForExposure(service, toolMode)
+  ctx.effect(() => {
+    const disposers = []
+    for (const definition of tools) {
+      const dispose = ctx.tools.register(definition)
+      if (typeof dispose === 'function') disposers.push(dispose)
+    }
+    return () => {
+      for (const dispose of disposers.splice(0)) {
+        try { dispose() } catch { /* already disposed */ }
+      }
+    }
+  }, 'project-workbench: agent tools')
+
+  ctx.inject(['webServer'], (webCtx) => {
+    webCtx.effect(
+      () => webCtx.webServer.register({
+        kind: 'prefix',
+        path: API_PREFIX,
+        handler: createWorkbenchApi(service),
+      }),
+      'project-workbench: same-origin JSON API',
+    )
+  })
+
+  // Dedicated project chats get their project identity as model-only runtime
+  // context, never as text prefilled into the user's composer.
+  ctx.inject(['systemPrompt'], (scope) => {
+    scope.systemPrompt.context({
+      name: 'project-workbench:project',
+      order: (typeof scope.systemPrompt.getContextOrder === 'function'
+        ? scope.systemPrompt.getContextOrder('PLUGIN_CLIS')
+        : 220) + 10,
+      interpolate: false,
+      text: (context) => {
+        try {
+          const session = context && (context.session || (context.agent && context.agent.session))
+          const project = projectForSession(store.state, session && session.id)
+          return project ? projectContextText(project) : ''
+        } catch { return '' }
+      },
+    })
+  })
+
+  ctx.effect(() => {
+    let stopped = false
+    let startupTimer = null
+    let scanTimer = null
+    let reviewTimer = null
+
+    ready.then(() => {
+      if (stopped) return
+      // DSH's new-conversation button reuses the first blank session listed in the
+      // workspace. Project-dedicated chats must not be in that pool: detach existing
+      // ones (history untouched, now ungrouped) and new ones are created by cwd only.
+      void detachProjectChats(ctx.get('workspaceRegistry'), store.state).catch(() => {})
+      // Tick immediately so a due review prompt opens together with the app.
+      service.tickSchedule().catch(() => {})
+      startupTimer = setTimeout(async () => {
+        if (stopped) return
+        try {
+          if (store.state.settings.autoScanOnStart && store.state.settings.enabled) {
+            await service.scan({ force: false })
+          }
+        } catch { /* scan state carries the user-facing error */ }
+      }, 1400)
+      if (typeof startupTimer.unref === 'function') startupTimer.unref()
+      scanTimer = setInterval(() => {
+        if (stopped) return
+        service.tickSchedule().catch(() => {})
+      }, 20_000)
+      if (typeof scanTimer.unref === 'function') scanTimer.unref()
+      // A nightly self-check for newly appearing candidate conversations helps
+      // the popup remain useful without rescanning on every UI poll.
+      reviewTimer = setInterval(() => {
+        if (stopped) return
+        if (store.state.settings.enabled && store.state.settings.autoScanOnStart) {
+          service.scan({ force: false }).catch(() => {})
+        }
+      }, 30 * 60 * 1000)
+      if (typeof reviewTimer.unref === 'function') reviewTimer.unref()
+    }).catch(() => {})
+
+    return () => {
+      stopped = true
+      if (startupTimer) clearTimeout(startupTimer)
+      if (scanTimer) clearInterval(scanTimer)
+      if (reviewTimer) clearInterval(reviewTimer)
+    }
+  }, 'project-workbench: startup scan and review timer')
+}
+
