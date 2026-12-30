@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { WorkbenchStore } from '../lib/store.js'
@@ -17,6 +17,8 @@ import {
   verifyOutputStagesWithModel,
 } from '../lib/classify-model.js'
 import { detectDeliverablesFromMessages } from '../lib/deliverables.js'
+import { workbenchToolsForExposure } from '../lib/tools.js'
+import { compareVersions } from '../lib/review.js'
 
 function tempEnv(eventsRef) {
   const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-test-'))
@@ -828,6 +830,219 @@ test('refreshAutoLinks replaces only auto-linked conversations and preserves man
     assert.ok(current.conversations.some((conv) => conv.sessionId === 's-seed' && conv.label === '手动关联'))
     assert.ok(current.conversations.some((conv) => conv.sessionId === 's-new' && conv.label === '自检自动关联'))
     assert.ok(!current.conversations.some((conv) => conv.sessionId === 's-old'))
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('deliverable detector handles negation, mixed versions, markdown wrappers and local package punctuation', () => {
+  const time = Date.parse('2026-12-30T06:00:00Z')
+  const detect = (text) => detectDeliverablesFromMessages('s', 'work', [{ role: 'assistant', seq: 1, time, text }])
+
+  const englishNegative = detect('v0.4.0 is not yet published: https://www.npmjs.com/package/demo-pkg/v/0.4.0')
+  assert.equal(englishNegative.releases.length, 0)
+  assert.equal(englishNegative.publications.length, 0)
+  assert.equal(englishNegative.assets.length, 0)
+
+  const mixedNegative = detect('v0.3.1 已发布；v0.4.0 尚未发布：https://github.com/acme/demo/releases/tag/v0.4.0')
+  assert.equal(mixedNegative.releases.length, 0)
+  assert.equal(mixedNegative.publications.length, 0)
+
+  const neutralNegative = detect('v0.3.1 已发布。尚未发布下一版。链接：https://github.com/acme/demo/releases/tag/v0.4.0')
+  assert.equal(neutralNegative.releases.length, 0)
+  assert.equal(neutralNegative.publications.length, 0)
+
+  const mixedPositive = detect('v0.4.0 尚未发布；v0.3.1 已发布：https://github.com/acme/demo/releases/tag/v0.3.1')
+  assert.equal(mixedPositive.releases.length, 1)
+  assert.equal(mixedPositive.releases[0].version, 'v0.3.1')
+
+  const wrapped = detect('已发布：`https://github.com/acme/demo/releases/tag/v0.3.0` 与 `https://www.npmjs.com/package/demo-pkg/v/0.3.0`')
+  assert.equal(wrapped.releases.length, 1, 'npm and GitHub release for the same version merge into one release')
+  assert.equal(wrapped.releases[0].version, 'v0.3.0')
+  assert.deepEqual(wrapped.releases[0].links.sort(), [
+    'https://github.com/acme/demo/releases/tag/v0.3.0',
+    'https://www.npmjs.com/package/demo-pkg/v/0.3.0',
+  ])
+  assert.ok(wrapped.publications.every((item) => !item.url.endsWith('`')))
+
+  const packaged = detect('打包完成：dist\\demo-0.3.0.tgz')
+  assert.equal(packaged.assets.length, 1)
+  assert.equal(packaged.assets[0].path, 'dist\\demo-0.3.0.tgz')
+  assert.equal(packaged.productions, undefined)
+  const absolutePackage = detect('发布完成：C:\\tmp\\demo-0.3.0.tgz')
+  assert.equal(absolutePackage.assets.length, 1)
+  assert.equal(absolutePackage.assets[0].path, 'C:\\tmp\\demo-0.3.0.tgz')
+  const plannedPackage = detect('计划打包：dist\\demo-0.4.0.tgz')
+  assert.equal(plannedPackage.assets.length, 0)
+
+  const notSucceeded = detect('并未发布成功：https://www.npmjs.com/package/demo-pkg/v/0.4.0')
+  assert.equal(notSucceeded.releases.length, 0)
+})
+
+test('auto discovery resolves relative local archives from the observed header cwd', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-relative-'))
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const archiveRel = path.join('dist', 'demo-0.3.0.tgz')
+  const archiveAbs = path.join(tmp, archiveRel)
+  mkdirSync(path.dirname(archiveAbs), { recursive: true })
+  writeFileSync(archiveAbs, 'dummy')
+  const header = { id: 's-release-rel', cwd: tmp, createdAt: 1, origin: null }
+  const events = [{
+    type: 'assistant/message', seq: 1, time: Date.now() + 1000,
+    data: { message: { content: [{ type: 'text', text: '发布完成：dist\\demo-0.3.0.tgz' }] } },
+  }]
+  const sessionQuery = {
+    async observeSession() {
+      return { header, events: [...events], revision: 1, [Symbol.dispose]() {} }
+    },
+  }
+  const service = new WorkbenchService({ store, sessionQuery })
+  try {
+    const project = await service.createProject({ name: 'Relative archive', type: 'plugin', summary: 'test', sessionId: 's-release-rel' })
+    assert.deepEqual(store.state.sessions, {}, 'the test intentionally starts without a cached session cwd')
+    const asset = project.assets.find((item) => item.kind === 'file')
+    assert.ok(asset, 'relative local release archive should be captured')
+    assert.equal(asset.path, archiveAbs)
+    assert.equal(asset.origin, 'auto-capture')
+    assert.match(asset.evidence, /发布完成/)
+    assert.equal(project.releases.length, 0)
+    assert.equal(project.productions.length, 0)
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('auto discovery never rewrites a manually curated content work with the same title and path', async () => {
+  const eventsRef = { events: [] }
+  const env = tempEnv(eventsRef)
+  try {
+    const artifact = path.join(env.tmp, '测试博文.md')
+    writeFileSync(artifact, 'dummy')
+    const project = await env.service.createProject({ name: 'Manual production', type: 'article' })
+    await env.service.updateProject(project.id, {
+      conversations: [{ sessionId: 's-production', title: 'work', role: 'main' }],
+      productions: [{
+        id: 'prd-manual', title: '测试博文', type: 'article', version: 'v0.1.0', stage: 'text_editing',
+        artifactPath: artifact, notes: 'manual', origin: 'manual',
+      }],
+    })
+    eventsRef.events = [{
+      type: 'assistant/message', seq: 1, time: Date.now() + 1000,
+      data: { message: { content: [{ type: 'text', text: `已生成博文：\n标题：测试博文\n终稿：[测试博文](${artifact.replace(/\\/g, '/')})` }] } },
+    }]
+    await env.service.autoDiscoverProject(project.id, { full: true })
+    const current = env.store.state.projects.find((item) => item.id === project.id)
+    assert.equal(current.productions.length, 1)
+    assert.equal(current.productions[0].origin, 'manual')
+    assert.equal(current.productions[0].stage, 'text_editing')
+    assert.equal(current.productions[0].notes, 'manual')
+    assert.equal(current.productions[0].version, 'v0.1.0')
+  } finally { env.cleanup() }
+})
+
+test('undo after a no-new-messages review keeps later auto-capture records', async () => {
+  const eventsRef = { events: [] }
+  const env = tempEnv(eventsRef)
+  try {
+    const project = await env.service.createProject({ name: 'Undo empty review', type: 'plugin' })
+    await env.service.updateProject(project.id, {
+      conversations: [{ sessionId: 's-empty-review', title: 'work', role: 'main' }],
+    })
+    // This message predates the project creation, so the first review sees no new messages.
+    eventsRef.events = [{
+      type: 'assistant/message', seq: 1, time: 1000,
+      data: { message: { content: [{ type: 'text', text: '旧消息：已完成登录模块。' }] } },
+    }]
+    const report = await env.service.runReview({ projectIds: [project.id], useModel: false })
+    assert.equal(report.items[0].analysisMode, 'none')
+    eventsRef.events.push({
+      type: 'assistant/message', seq: 2, time: Date.now() + 5000,
+      data: { message: { content: [{ type: 'text', text: '发布成功：demo-pkg@1.2.3 https://www.npmjs.com/package/demo-pkg' }] } },
+    })
+    await env.service.autoDiscoverProject(project.id, { full: false })
+    const undone = await env.service.undoReview(report.id)
+    const current = env.store.state.projects.find((item) => item.id === project.id)
+    assert.equal(undone.restored, 1)
+    assert.equal(current.releases.filter((item) => item.origin === 'auto-capture').length, 1)
+    assert.equal(current.currentVersion, 'v1.2.3')
+    assert.equal(current.productions.length, 0)
+  } finally { env.cleanup() }
+})
+
+test('publication and asset provenance evidence survives normalization', async () => {
+  const eventsRef = { events: [] }
+  const env = tempEnv(eventsRef)
+  try {
+    const project = await env.service.createProject({ name: 'Provenance', type: 'plugin' })
+    const updated = await env.service.updateProject(project.id, {
+      publications: [{
+        id: 'pub-manual', platform: 'npm', title: 'demo@1.0.0', status: 'published',
+        url: 'https://www.npmjs.com/package/demo', origin: 'manual', evidence: 'manual evidence',
+      }],
+      assets: [{
+        id: 'ast-manual', label: 'archive', kind: 'file', path: 'C:\\tmp\\demo.tgz',
+        origin: 'manual', evidence: 'asset evidence',
+      }],
+    })
+    assert.equal(updated.publications[0].evidence, 'manual evidence')
+    assert.equal(updated.assets[0].evidence, 'asset evidence')
+  } finally { env.cleanup() }
+})
+
+test('gateway passes ToolRunContext so create links the calling conversation', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-gateway-'))
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const events = [{ type: 'session/title', data: { title: 'Gateway session' }, time: Date.now() }]
+  const sessionQuery = { async observeSession() { return { events, revision: 1, [Symbol.dispose]() {} } } }
+  const service = new WorkbenchService({ store, sessionQuery })
+  try {
+    const gateway = workbenchToolsForExposure(service, 'gateway')[0]
+    const project = await gateway.execute(
+      { action: 'create', input: { name: 'Gateway test', type: 'plugin' } },
+      { agent: { id: 's-agent-1' } },
+    )
+    assert.equal(project.conversations[0].sessionId, 's-agent-1')
+    assert.equal(project.conversations[0].label, '来源对话')
+    assert.equal(project.conversations[0].title, 'Gateway session')
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('version ordering follows semver prerelease precedence', () => {
+  assert.ok(compareVersions('v1.0.0', 'v1.0.0-beta') > 0)
+  assert.ok(compareVersions('v1.0.0-beta.10', 'v1.0.0-beta.2') > 0)
+  assert.ok(compareVersions('v1.0.0-beta.1', 'v1.0.0-alpha.9') > 0)
+  assert.equal(compareVersions('v1.0.0+build1', 'v1.0.0+build2'), 0)
+  assert.equal(compareVersions('v1.2', 'v1.2.0'), 0)
+})
+
+test('background auto-enrich links history but does not auto-review a project with autoUpdate off', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-autoupdate-'))
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const header = { id: 's-related-history', cwd: tmp, createdAt: 1, origin: null }
+  const events = [
+    { type: 'user/message', seq: 1, time: 1000, data: { content: [{ type: 'text', text: '继续推进圆环病毒Cap疫苗研究，用酵母表达Cap蛋白并验证类病毒粒子。' }] } },
+    { type: 'assistant/message', seq: 2, time: 1500, data: { message: { content: [{ type: 'text', text: '已完成圆环病毒Cap疫苗研究阶段总结，下一步验证类病毒粒子。' }] } } },
+  ]
+  const sessionQuery = {
+    async listSessions() { return [{ header, live: false, persisted: true, formatStatus: 'current' }] },
+    async observeSession() { return { header, events: [...events], revision: 'rev-1', [Symbol.dispose]() {} } },
+  }
+  const sessionPersistence = { async list() { return [{ header, revision: 'rev-1', eventCount: events.length }] } }
+  const service = new WorkbenchService({ store, sessionQuery, sessionPersistence })
+  try {
+    const project = await service.createProject({
+      name: '圆环病毒 Cap 蛋白类病毒粒子疫苗',
+      summary: '用酵母表达圆环病毒 Cap 蛋白，构建类病毒粒子疫苗',
+      type: 'research',
+      autoUpdate: false,
+    })
+    await service.scan({ force: false })
+    const current = store.state.projects.find((item) => item.id === project.id)
+    assert.ok(current.conversations.some((conv) => conv.sessionId === 's-related-history' && conv.label === '自检自动关联'))
+    assert.equal(current.statusSummary, '')
+    assert.ok(!current.nextActions.some((item) => item.title.includes('验证类病毒粒子')))
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }

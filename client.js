@@ -2386,12 +2386,23 @@ window.__ModuleLoader__.load({
       }))
       add({ key: 'risks', title: T('难点与风险'), tone: 'risk', sub: T`${risks.length} 项`, items: risks, collapsedByDefault: risks.length > 8 })
 
-      const convs = safeArray(project.conversations).map(c => ({
-        title: c.title || c.sessionId || T('未命名对话'),
-        meta: `${c.role === 'main' ? T('主对话') : T('分支')}${c.label ? ' · ' + c.label : ''}${c.archived ? T(' · 已归档') : ''}`,
-        tooltip: c.sessionId || '',
-        sessionId: c.sessionId || '',
-      }))
+      const convs = safeArray(project.conversations)
+        // Project-dedicated chats are blank until someone writes in them. Their
+        // blank page looks like "new conversation", so keep them out of the mind
+        // map until they actually contain messages. Every remaining node opens
+        // a real conversation.
+        .filter(c => {
+          if (!c || !c.sessionId) return false
+          if (String(c.label || '') !== '项目专属对话') return true
+          const meta = safeArray(state?.sessions).find(s => s.id === c.sessionId)
+          return Number(meta?.messageCount || 0) > 0
+        })
+        .map(c => ({
+          title: c.title || c.sessionId || T('未命名对话'),
+          meta: `${c.role === 'main' ? T('主对话') : T('分支')}${c.label ? ' · ' + c.label : ''}${c.archived ? T(' · 已归档') : ''}`,
+          tooltip: c.sessionId || '',
+          sessionId: c.sessionId || '',
+        }))
       add({ key: 'conv', title: T('对话分支'), tone: 'conv', sub: T`${convs.length} 个对话`, items: convs, collapsedByDefault: convs.length > 8 })
 
       return branches
@@ -2469,12 +2480,14 @@ window.__ModuleLoader__.load({
       return null
     }
 
-    const ASSIST_PRESETS = [
-      [T('汇总近况'), T('请根据这个项目的环节产出和最近对话，写一份简洁的项目近况摘要：已完成什么、正在做什么、接下来 3 件最优先的事。')],
-      [T('检查缺口'), T('请检查这个项目各环节目前还缺哪些材料、证据或数据，按优先级列出最需要补的 3 项，并说明原因。')],
-      [T('归位新资料'), T('请扫描今天新产出的资料，把尚未归入环节的文档归到合适的环节；无法确定的列出来问我。')],
-      [T('更新项目说明'), T('请根据最新进展更新这个项目在工作台里的项目说明与下一步行动，改掉过时或含糊的表述。')],
-    ]
+    function assistPresets() {
+      return [
+        [T('汇总近况'), T('请根据这个项目的环节产出和最近对话，写一份简洁的项目近况摘要：已完成什么、正在做什么、接下来 3 件最优先的事。')],
+        [T('检查缺口'), T('请检查这个项目各环节目前还缺哪些材料、证据或数据，按优先级列出最需要补的 3 项，并说明原因。')],
+        [T('归位新资料'), T('请扫描今天新产出的资料，把尚未归入环节的文档归到合适的环节；无法确定的列出来问我。')],
+        [T('更新项目说明'), T('请根据最新进展更新这个项目在工作台里的项目说明与下一步行动，改掉过时或含糊的表述。')],
+      ]
+    }
 
     function AssistantTab({ project, state, ctx }) {
       const [text, setText] = useState('')
@@ -2519,7 +2532,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'pw-asst-box' },
           h('label', { className: 'pw-asst-label', htmlFor: 'pw-asst-input' }, T('给你的指令')),
           h('textarea', { id: 'pw-asst-input', className: 'pw-asst-input', rows: 5, placeholder: T('例如：把今天新生成的两份报告归入对应环节，并检查预试验准备还缺什么。'), value: text, onChange: e => setText(e.target.value), onKeyDown: e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') submit() } }),
-          h('div', { className: 'pw-asst-presets' }, ASSIST_PRESETS.map(([label, value]) => h('button', { key: label, type: 'button', className: 'pw-asst-preset', onClick: () => setText(value) }, label))),
+          h('div', { className: 'pw-asst-presets' }, assistPresets().map(([label, value]) => h('button', { key: label, type: 'button', className: 'pw-asst-preset', onClick: () => setText(value) }, label))),
           h('div', { className: 'pw-asst-actions' },
             h('span', { className: 'pw-asst-hint' }, T('Ctrl/⌘ + Enter 发送 · 指令会先填入新对话输入框，不会自动执行')),
             h('div', { className: 'pw-asst-buttons' },
@@ -2536,6 +2549,7 @@ window.__ModuleLoader__.load({
       const [draft, setDraft] = useState(String(value ?? ''))
       const [busy, setBusy] = useState(false)
       const cancelRef = useRef(false)
+      const savingRef = useRef(false)
       const inputRef = useRef(null)
       useEffect(() => {
         if (!editing) setDraft(String(value ?? ''))
@@ -2545,16 +2559,18 @@ window.__ModuleLoader__.load({
         try { inputRef.current.focus(); if (inputRef.current.select) inputRef.current.select() } catch { /* focus is best effort */ }
       }, [editing])
       async function commit() {
-        if (busy) return
+        if (busy || savingRef.current) return
         const raw = String(draft ?? '')
         const next = multiline ? raw.trim() : raw.replace(/\s+/g, ' ').trim()
         if (next === String(value ?? '').trim()) { setEditing(false); return }
+        savingRef.current = true
         setBusy(true)
         let ok = true
         try { ok = await onSave(next) } catch (error) {
           ok = false
           uiStore.notify(String(error?.message || error || T('保存失败')), 'error')
         }
+        savingRef.current = false
         setBusy(false)
         if (ok !== false) setEditing(false)
       }
@@ -2827,7 +2843,7 @@ window.__ModuleLoader__.load({
           safeArray(project.journal).length === 0 ? h(EmptyCopy, null, T('还没有近况记录。登记、手动整理、收工整理和内容作品归档都会留下时间线。'))
             : h('div', { className: 'pw-journal' }, safeArray(project.journal).slice(0, 8).map(item => h('div', { key: item.id, className: 'pw-journal-item' },
               h('div', { className: 'pw-journal-meta' }, h('div', null, formatTime(item.at, 'full')), h('div', null, JOURNAL_SOURCE()[item.source] || item.source || T('记录'))),
-              h('div', { onClick: () => canOpenSession(ctx, conv.sessionId), style: { cursor: 'pointer' }, title: T('在 DSH 中打开该对话') },
+              h('div', null,
                 h('div', { className: 'pw-journal-summary' }, item.summary || T('更新了项目档案。')),
                 safeArray(item.details).length > 0 && h('ul', { className: 'pw-list is-plain pw-journal-details' }, item.details.map((d, i) => h('li', { key: i }, d)))))))))
     }

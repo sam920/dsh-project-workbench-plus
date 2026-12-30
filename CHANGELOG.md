@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- Deliverable detection: negation and mixed-version sentences no longer turn "not yet published" or a planned `v0.4.0` into a published release; backtick-wrapped npm/GitHub URLs are cleaned instead of losing the version; local release archives after Chinese punctuation (for example `打包完成：dist\demo.tgz`) are recognized while planned packages stay ignored.
+- Auto-discovery safety: automatically discovered content works never rewrite a manually curated work with the same type/title/path, and Windows/forward-slash path variants dedupe together. Relative local archive paths now resolve from the observed session header cwd even when the session cache has not been populated yet.
+- Undo safety: reviews that found no new messages now keep an `afterSnapshot`, so undoing them still preserves deterministic auto-capture records added later.
+- Background linking respects `autoUpdate: false`: a freshly auto-enriched project is linked but not immediately model-reviewed when automatic content updates are disabled.
+- Provenance: `evidence` is preserved on auto-captured and manually normalized publications and assets as well as releases.
+- Version handling: prerelease tags sort below their final release (`v1.0.0-beta < v1.0.0`) and numeric prerelease identifiers compare numerically.
+- Bilingual client: assistant quick prompts now recompute when the DSH locale changes instead of freezing the locale from module load.
+- Inline editing: a ref guard prevents duplicate async saves if blur/keydown race; failures still leave the draft open for retry and do not write the project.
+- Docs: npm install notes now state that npm latest is `0.3.2` while `0.3.4` is distributed via GitHub Release (until npm publishing catches up).
+- Tests: 29 total, adding negation/wrapper/local-path detector cases, relative-cwd capture, manual content-work protection, empty-review undo, provenance normalization, gateway ToolRunContext propagation, semver ordering, autoUpdate-off background linking, catalog translation coverage, locale-reactive presets and client module loading.
+
+## 0.3.5
+
+- Mind map "对话分支" now excludes blank project-dedicated chats (label `项目专属对话` with zero messages). Those entries opened an empty page that looked like a new conversation; clicking any remaining conversation node opens an actual conversation. Project-dedicated chats that already contain messages stay visible.
+- Fixed a regression where the journal entries in the project overview had been given a conversation-open click handler by mistake.
+
 ## 0.3.4
 
 - Conversation auto-linking redesigned around the project profile (name + summary + tags + intent/plan) and manually linked seed conversations. A name-only generic project with no profile detail or seeds no longer auto-attaches unrelated chats. When the project has non-name tags, a candidate must match at least two distinct tag terms (one when fewer exist), so a single ambiguous word such as `cap` or generic words such as "人工智能" cannot pull in weekly reports, book recommendations or unrelated capacity notes; without tags, seeds require a non-name seed/profile context term. Seed conversations contribute only their title and user-message terms, never assistant/tool-loop terms.
