@@ -38,7 +38,7 @@
 
 ## 安装与许可
 
-本包为独立增强分支 `dsh-project-workbench-plus@0.3.7`（基于 `dsh-project-workbench` 0.2.0）：最新已发布 GitHub Release 为 0.3.4，可用 `dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.4/dsh-project-workbench-plus-0.3.4.tgz` 或 `dsh plugin add github:sam920/dsh-project-workbench-plus`；npm 当前 latest 为 `0.3.2`（截至 2026-12-30，0.3.7 尚未发布到 npm 或 GitHub Release）；仓库见 https://github.com/sam920/dsh-project-workbench-plus 。兼容 DeepSeek Harness `0.3.0-rc.4` 与 `0.4.0-rc.1`。MIT License，© 2026 B3DDD（见 `LICENSE` 与 `NOTICE.md`）。
+本包为独立增强分支 `dsh-project-workbench-plus@0.3.8`（基于 `dsh-project-workbench` 0.2.0）：最新已发布 GitHub Release 为 0.3.8，可用 `dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.8/dsh-project-workbench-plus-0.3.8.tgz` 或 `dsh plugin add github:sam920/dsh-project-workbench-plus`；npm 当前 latest 为 `0.3.2`（截至 2026-12-30，0.3.8 已发布到 GitHub Release、尚未发布到 npm）；仓库见 https://github.com/sam920/dsh-project-workbench-plus 。兼容 DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1`（已验证 `0.3.0-rc.5`，并在 `0.4.0-rc.2` 上完成回归）。MIT License，© 2026 B3DDD（见 `LICENSE` 与 `NOTICE.md`）。
 
 ## Plus 增强（相对上游 0.2.0）
 

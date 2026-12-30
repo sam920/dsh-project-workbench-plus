@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.7
+
+- Auto-discovery imports files whose names match the project name or tags; manual entries remain protected and idempotent. Added a corresponding regression test.
+- Local 2026-12-30 audit patch (working tree, not part of the published v0.3.7 tarball): `lib/outputs_hub.py` falls back to the workspace-root `AI产出交付台账.json` when no store ledger or `WORKBENCH_LEDGER` is configured, so legacy `@family` links keep their files. Added `tests/exporter.test.mjs`. Release/install notes now point to GitHub Release v0.3.7 while npm remains 0.3.2.
+
+## 0.3.6
+
+- Distinctive short project names auto-link; generic long names stay empty. Long mixed-conversation review selects project-relevant messages before filling the budget with recent messages. Added a regression test.
+
 ## 0.3.5
 
 - Deliverable detection: negation and mixed-version sentences no longer turn "not yet published" or a planned `v0.4.0` into a published release; backtick-wrapped npm/GitHub URLs are cleaned instead of losing the version; local release archives after Chinese punctuation (for example `打包完成：dist\demo.tgz`) are recognized while planned packages stay ignored.
