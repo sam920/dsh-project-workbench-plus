@@ -78,7 +78,9 @@ test('incremental auto capture preserves manual records and undo review keeps au
   const eventsRef = { events: [] }
   const env = tempEnv(eventsRef)
   try {
-    const t0 = Date.parse('2026-12-30T06:00:00Z')
+    // Use a time just after "now" so the test does not break as the wall clock
+    // advances past a hard-coded timestamp (review cutoff is project.createdAt).
+    const t0 = Date.now() + 1000
     const project = await env.service.createProject({ name: 'Manual first', type: 'plugin', stage: 'p1' })
     await env.service.updateProject(project.id, {
       conversations: [{ sessionId: 's-mixed', title: 'work', role: 'main' }],
@@ -102,4 +104,63 @@ test('incremental auto capture preserves manual records and undo review keeps au
     assert.equal(current.publications.length, 1)
     assert.equal(current.releases.find((item) => item.id === 'rel-manual').name, 'Manual release')
   } finally { env.cleanup() }
+})
+
+test('repeated scans skip unchanged sessions and periodic scanDirty reads only dirty ones', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-scan-'))
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const revisions = { s1: 'rev-1', s2: 'rev-2' }
+  const eventCounts = { s1: 1, s2: 1 }
+  const events = {
+    s1: [{ type: 'assistant/message', seq: 1, time: 1000, data: { message: { content: [{ type: 'text', text: '开发一个项目工作台插件' }] } } }],
+    s2: [{ type: 'assistant/message', seq: 1, time: 2000, data: { message: { content: [{ type: 'text', text: '继续完善插件并发布' }] } } }],
+  }
+  const headers = Object.fromEntries(['s1', 's2'].map((id, i) => [id, { id, cwd: 'C:\\work', createdAt: i + 1, origin: null }]))
+  const calls = { list: 0, observe: [] }
+  const sessionQuery = {
+    async listSessions() {
+      calls.list += 1
+      return Object.keys(headers).map((id) => ({ header: headers[id], live: false, persisted: true, formatStatus: 'current' }))
+    },
+    async observeSession(id) {
+      calls.observe.push(id)
+      return { header: headers[id], events: [...events[id]], revision: revisions[id], [Symbol.dispose]() {} }
+    },
+  }
+  const sessionPersistence = {
+    async list() {
+      return Object.keys(headers).map((id) => ({ header: headers[id], revision: revisions[id], eventCount: eventCounts[id] }))
+    },
+  }
+  const service = new WorkbenchService({ store, sessionQuery, sessionPersistence })
+  try {
+    await service.scan({ force: false })
+    assert.deepEqual([...calls.observe].sort(), ['s1', 's2'])
+    assert.equal(service.scanState.total, 2)
+
+    await service.scan({ force: false })
+    assert.equal(calls.observe.length, 2, 'unchanged sessions must not be re-read')
+    assert.equal(service.scanState.total, 0)
+    assert.equal(service.scanState.skipped, 2)
+
+    const listBefore = calls.list
+    await service.scanDirty()
+    assert.equal(calls.list, listBefore, 'an idle periodic pass must not enumerate the corpus')
+    assert.equal(calls.observe.length, 2)
+
+    events.s2.push({ type: 'assistant/message', seq: 2, time: 3000, data: { message: { content: [{ type: 'text', text: '已发布 npm 包 demo@1.0.0' }] } } })
+    revisions.s2 = 'rev-2b'
+    eventCounts.s2 = 2
+    service.markSessionDirty('s2')
+    await service.scanDirty()
+    assert.equal(calls.list, listBefore, 'a dirty pass must not enumerate the whole corpus')
+    assert.deepEqual(calls.observe, ['s1', 's2', 's2'])
+    assert.equal(service.scanState.total, 1)
+
+    await service.scanDirty()
+    assert.equal(calls.list, listBefore)
+    assert.equal(calls.observe.length, 3)
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
 })

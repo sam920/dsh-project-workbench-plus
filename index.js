@@ -76,7 +76,14 @@ export function apply(ctx, config = {}) {
       if (disposed) return
       const sessionId = session?.id
       const type = event?.type
-      if (!sessionId || (type !== 'assistant/message' && type !== 'turn/end')) return
+      if (!sessionId) return
+      // Any conversation that gets user/assistant/title/turn activity is marked
+      // dirty for the periodic scan. The periodic pass then reads only these
+      // conversations instead of enumerating the whole corpus.
+      if (type === 'assistant/message' || type === 'turn/end' || type === 'user/message' || type === 'session/title') {
+        service.markSessionDirty(String(sessionId))
+      }
+      if (type !== 'assistant/message' && type !== 'turn/end') return
       const linked = (store.state?.projects || []).some((project) => project.status === 'active'
         && (project.conversations || []).some((conv) => conv && conv.sessionId === sessionId))
       if (!linked) return
@@ -165,12 +172,12 @@ export function apply(ctx, config = {}) {
         service.tickSchedule().catch(() => {})
       }, 20_000)
       if (typeof scanTimer.unref === 'function') scanTimer.unref()
-      // A nightly self-check for newly appearing candidate conversations helps
-      // the popup remain useful without rescanning on every UI poll.
+      // Periodic self-check: idle periods do nothing; active ones read only the
+      // conversations marked dirty by session events.
       reviewTimer = setInterval(() => {
         if (stopped) return
         if (store.state.settings.enabled && store.state.settings.autoScanOnStart) {
-          service.scan({ force: false }).catch(() => {})
+          service.scanDirty().catch(() => {})
         }
       }, 30 * 60 * 1000)
       if (typeof reviewTimer.unref === 'function') reviewTimer.unref()

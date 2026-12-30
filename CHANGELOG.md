@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2
+
+- Conversation self-check: periodic refresh is now event-driven. Session events mark a conversation dirty; an idle periodic pass does nothing (no full session listing), and an active pass reads only the dirty conversations instead of enumerating the whole corpus. Manual and startup scans still reconcile metadata and read only new or changed conversations.
+- Scan progress now counts only conversations that actually need reading; unchanged sessions are reported as skipped.
+- Fixed the unchanged-session comparison: the effective workspace title (including the cwd basename fallback) is compared, so conversations without a registered workspace title are no longer re-read on every scan.
+- Tests: added coverage for repeated scans, idle dirty passes and single-session dirty refresh; removed a hard-coded test timestamp so the suite no longer depends on the wall clock.
+
 ## 0.3.1
 
 - Auto-capture: projects created through the Agent tool (`project_workbench create`) now link the calling conversation, then immediately scan it. A debounced `session/event` listener incrementally scans linked active conversations after new assistant replies; no LLM is called and manual records always win.
