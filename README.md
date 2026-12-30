@@ -2,7 +2,7 @@
 
 > **代码项目太多，全靠自己记忆会管不过来。**
 >
-> 本包是基于 [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) `0.2.0`（MIT）的独立增强分支，包名改为 `dsh-project-workbench-plus`、版本 `0.3.0`。与原作者无隶属关系；上游版权与许可见 [LICENSE](LICENSE)，修改说明见 [NOTICE.md](NOTICE.md)。
+> 本包是基于 [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) `0.2.0`（MIT）的独立增强分支，包名改为 `dsh-project-workbench-plus`、版本 `0.3.1`。与原作者无隶属关系；上游版权与许可见 [LICENSE](LICENSE)，修改说明见 [NOTICE.md](NOTICE.md)。English README: [README.en.md](README.en.md)。
 
 它住在 DeepSeek Harness 里：自检 DSH 对话，把正在推进的项目收成可打开、可接着做的项目档案（初衷、阶段、版本、近况、内容作品、发布记录），并在原版基础上增加了**环节产出、项目脑图、项目专属对话、本地文档直开**。
 
@@ -12,6 +12,8 @@
 - **项目脑图**：每个项目都有「项目脑图」页签，由项目档案、环节产出、内容作品、资料素材、里程碑、下一步、风险、对话分支自动生成；可折叠、可点击打开本地文件/外链。
 - **项目专属对话**：项目详情右侧常驻内嵌对话栏，每个项目自动创建/复用属于自己的 DSH 会话（未分组的纯 `cwd` 会话，不会被 DSH 普通「新建会话」复用）；输入框保持空白，项目身份通过 Host 侧隐藏系统上下文注入，不会污染普通新对话。
 - **本地文档直开**：`POST /project-workbench/api/open-doc` 校验路径后用系统默认程序打开文件或目录。
+- **自动归档（0.3.1）**：Agent 创建项目时自动关联当前对话；已关联的活跃对话在助手回复 / 回合结束后自动做确定性增量扫描（不调用模型）。内容作品仍只含博文/视频/动画/幻灯片/卡片；npm 包、GitHub Release 与本地发布包会分别自动登记到版本、发布记录与资料素材，并带 `origin: "auto-capture"`、来源会话与消息序号，手动记录优先、重复扫描幂等。
+- **中英双语（0.3.1）**：插件管理器标题/描述/详情文档和整个界面（含服务端下发的类型/阶段/平台标签）跟随 DSH 当前语言自动切换中文或 English；日期格式同步切换。
 - **工具改进**：`project_workbench_get` 同时返回 `outputs` 环节产出；`project_workbench` 网关的 action/input 契约内联在工具描述里（不需要额外 skill）；`patchJson` 同时接受对象与 JSON 字符串。
 - **稳定性和隐私修复**：部分修改设置不再重置其他设置；整理近况按对话记录进度，读取失败不丢消息；待确认候选不再压住每日整理提醒；无变化 PATCH 不再污染历史；本地文档允许目录只来自显式工作区/cwd/下载目录与用户配置，**不会默认把整个用户主目录加入白名单**。
 
@@ -19,10 +21,10 @@
 
 要求：DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1`（本包在 `0.3.0-rc.5` 上验证）。纯 JavaScript Host + Web Client，外加一个**可选**的 Python 3 导出脚本（没有 Python 时仅「环节产出」为空，其余功能不受影响）。
 
-- npm（推荐，发布后可用）：`dsh plugin add dsh-project-workbench-plus`（刚发布的版本 24 小时内 pnpm 可能默认跳过，可写 `dsh plugin add dsh-project-workbench-plus@0.3.0` 立即安装）。
-- GitHub Release 预构建包（无需 npm）：`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.0/dsh-project-workbench-plus-0.3.0.tgz`
+- npm（推荐）：`dsh plugin add dsh-project-workbench-plus`（刚发布的版本 24 小时内 pnpm 可能默认跳过，可写 `dsh plugin add dsh-project-workbench-plus@0.3.1` 立即安装）。
+- GitHub Release 预构建包（无需 npm）：`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.1/dsh-project-workbench-plus-0.3.1.tgz`
 - GitHub 源码：`dsh plugin add github:sam920/dsh-project-workbench-plus`
-- 本地 tgz：在 DSH 的「插件」页选择 `dist/dsh-project-workbench-plus-0.3.0.tgz` 安装（desktop profile 由应用管理，请用应用内插件页）。
+- 本地 tgz：在 DSH 的「插件」页选择构建出的 `dsh-project-workbench-plus-0.3.1.tgz` 安装（desktop profile 由应用管理，请用应用内插件页）。
 - 仓库地址：<https://github.com/sam920/dsh-project-workbench-plus>；问题反馈：<https://github.com/sam920/dsh-project-workbench-plus/issues>
 - 安装后重启/刷新 DSH；左侧栏出现「项目工作台」。
 
@@ -30,7 +32,7 @@
 
 ## 用它
 
-1. 左侧栏打开 **项目工作台**，首次打开约 1–2 秒后自动自检对话；在候选弹窗逐项确认登记。
+1. 左侧栏打开 **项目工作台**（English UI: **Project workbench**），首次打开约 1–2 秒后自动自检对话；在候选弹窗逐项确认登记。界面语言跟随 DSH 设置，不需要单独安装语言包。
 2. 在项目里编辑档案、切换开发阶段、登记版本、内容作品与平台发布。
 3. 「环节产出」「项目脑图」「项目专属对话」在每个项目详情中可用（详见下文配置）。
 4. 顶部「整理近况」「提醒设置」与上游一致。Agent 可调用 `project_workbench`（`action` + `input`）：`list / get / create / update / scan / register_candidate / run_review / discover_productions / rebuild_auto_productions`；`get` 返回项包含 `outputs`。
@@ -97,15 +99,17 @@
 - 整理若调用 DSH 默认模型，只会把该项目检查点后新增的关联对话片段发给当前配置的模型；不使用模型时仅本地摘录。
 - 定时整理始终先询问；不自动发布到任何平台。
 - 内容作品识别只接受 DSH 对话中带明确产物路径和交付语句的产物。
+- 代码仓库、npm 包、GitHub Release、README、文档与截图集**不进入「内容作品」**：它们分别归入版本记录、发布记录和资料素材；「环节产出」仍只来自可选的 `outputs.v1.json`（只读导出，不会自动写回）。自动归档只读用户可见的助手文字，不读取工具日志/推理，也不把对话声明当作 npm/GitHub 官方核验；可在项目里手动修正或移除自动记录。
+- `settings.autoCapture`（默认 `true`）控制无需模型的自动索引；关闭后不影响手动「扫描 DSH 对话产物」与用户确认的收工整理。
 - 文档打开白名单见上；Host 的同源 API 沿用 DSH Web 服务鉴权。
 
 ## 目录结构
 
 - `index.js`：Host 入口（工具、HTTP API、启动自检、定时器、隐藏项目上下文、启动时分离项目专属会话）
 - `client.js`：单文件 Web Client（侧栏入口、主面板、全局弹窗、内嵌对话、环节产出、脑图）
-- `lib/`：数据模型、候选识别、近况整理、排程、存储、工具定义、`context.js`、`open-doc.js`、`hub.js`、`outputs_hub.py`
+- `lib/`：数据模型、候选识别、近况整理、交付物识别（`deliverables.js`）、排程、存储、工具定义、`context.js`、`open-doc.js`、`hub.js`、`outputs_hub.py`
 - `examples/`：`outputs.v1.json` 与 `allowed-roots.json` 示例
-- `docs/DETAIL.md`：插件详情说明
+- `docs/DETAIL.md`（中文）、`docs/DETAIL.en.md`（English）：插件详情说明
 - `NOTICE.md`：与上游的关系和修改声明
 
 ## 开发与许可证

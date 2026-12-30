@@ -1,4 +1,4 @@
-﻿import { createWorkbenchApi, API_PREFIX } from './lib/http.js'
+import { createWorkbenchApi, API_PREFIX } from './lib/http.js'
 import { detachProjectChats, projectContextText, projectForSession } from './lib/context.js'
 import { WorkbenchStore } from './lib/store.js'
 import { workbenchToolsForExposure } from './lib/tools.js'
@@ -63,6 +63,49 @@ export function apply(ctx, config = {}) {
       }
     }
   }, 'project-workbench: agent tools')
+
+  // Event-driven deterministic capture: after an assistant reply or a turn
+  // settles in a conversation linked to an active project, debounce a cheap
+  // incremental scan. No LLM is called and manual records are never overwritten.
+  ctx.effect(() => {
+    if (typeof ctx.on !== 'function') return
+    let disposed = false
+    let off = null
+    const timers = new Map()
+    const onSessionEvent = (session, event) => {
+      if (disposed) return
+      const sessionId = session?.id
+      const type = event?.type
+      if (!sessionId || (type !== 'assistant/message' && type !== 'turn/end')) return
+      const linked = (store.state?.projects || []).some((project) => project.status === 'active'
+        && (project.conversations || []).some((conv) => conv && conv.sessionId === sessionId))
+      if (!linked) return
+      const previous = timers.get(sessionId)
+      if (previous) clearTimeout(previous)
+      const timer = setTimeout(() => {
+        timers.delete(sessionId)
+        if (disposed) return
+        void service.autoDiscoverSession(sessionId).catch(() => {})
+      }, 1800)
+      if (typeof timer.unref === 'function') timer.unref()
+      timers.set(sessionId, timer)
+    }
+    ready.then(() => {
+      if (disposed) return
+      try {
+        const dispose = ctx.on('session/event', onSessionEvent)
+        if (typeof dispose === 'function') off = dispose
+      } catch { /* optional on older hosts */ }
+    }).catch(() => {})
+    return () => {
+      disposed = true
+      if (typeof off === 'function') {
+        try { off() } catch { /* already disposed */ }
+      }
+      for (const timer of timers.values()) clearTimeout(timer)
+      timers.clear()
+    }
+  }, 'project-workbench: auto capture on session events')
 
   ctx.inject(['webServer'], (webCtx) => {
     webCtx.effect(
@@ -141,4 +184,3 @@ export function apply(ctx, config = {}) {
     }
   }, 'project-workbench: startup scan and review timer')
 }
-

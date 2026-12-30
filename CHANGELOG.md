@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1
+
+- Auto-capture: projects created through the Agent tool (`project_workbench create`) now link the calling conversation, then immediately scan it. A debounced `session/event` listener incrementally scans linked active conversations after new assistant replies; no LLM is called and manual records always win.
+- New deterministic deliverable detector (`lib/deliverables.js`): recognizes explicit npm package publications, GitHub Releases and local release archives in visible assistant text. Captures them under releases, publications and assets with `origin: "auto-capture"`, source conversation/message metadata, idempotent deduplication and a per-conversation cursor (stored separately from the review progress). Added npm platform preset.
+- Content works stay scoped to articles, videos, animations, slides and cards; code repositories, npm packages, releases and screenshot/docs assets are no longer conflated with them. Clarified the UI copy for code projects.
+- Bilingual client UI: all static client strings and server catalog labels now follow DSH's active locale (Chinese or English). Added English metadata detail document and `README.en.md`; dates and sorting labels use the active locale.
+- Added optional `settings.autoCapture` (default true) to control model-free automatic indexing independently of wrap-up review.
+- Schema preservation: releases, publications, assets and conversations keep provenance fields (`origin`, `sourceSessionId`, `sourceMessageSeq`, `evidence`, `autoDiscoveryThrough`) so manual and automatic records remain distinguishable.
+
 ## 0.3.0 (fork, based on upstream 0.2.0)
 
 - Renamed package to `dsh-project-workbench-plus`; client module id and Cordis patch name updated accordingly.

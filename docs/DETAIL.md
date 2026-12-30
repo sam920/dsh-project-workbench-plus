@@ -10,6 +10,8 @@
 - **开发阶段与版本**：`P-1 战略 → P0 定义 → P1 SDD 实现 → P2 验证 → 发布 → 维护`；当前版本、版本线、版本状态、开发/内容阶段快照、链接、说明与变更审计。
 - **内容发布**：`未启动 → 文本整理 → GitHub 更新 → Grok Bot 工作流 → 发布准备 → 已发布 → 复盘沉淀`；记录平台、实际发布名称、内容形态、状态、链接、账号、日期与关联作品。内置 30 个平台预设，不自动调用外部平台发布。
 - **内容作品版本（仅 DSH 对话）**：博文、视频、动画、幻灯片、卡片各有版本、阶段、生产工作流、来源对话、产物路径和版本历史。只在已关联的 DSH 对话中确定性识别明确交付的产物，并跨分支去重；Grok Bot 等外部工具的作品仅手动登记，工作流字段如实留痕。
+- **自动归档（0.3.1）**：Agent 通过工具创建项目时自动关联当前对话；已关联的活跃对话在助手回复 / 回合结束后（防抖）做增量扫描。内容作品规则保持五类；另外由独立确定性识别器捕获明确发布声明中的 npm 包、GitHub Release 与本地发布包，分别写入版本记录、发布记录和资料素材，带来源会话、消息序号、证据片段与 `origin: "auto-capture"`。只读用户可见文字，不调用模型，不覆盖手动记录，重复扫描幂等。
+- **中英双语（0.3.1）**：界面静态文案、服务端下发的项目类型/阶段/平台等标签、日期格式与插件详情跟随 DSH 当前语言切换中文或 English；无需安装第二个语言包。
 - **归档项目**：索引、统计与筛选中独立保留「已归档」；归档不删档案、版本、作品和对话快照，也不参与自动整理，可一键恢复。
 - **收工整理**：默认每天 21:30（Asia/Shanghai），可设每 1 / 3 / 7 或 1–30 日。到点后弹窗询问「现在整理 / 稍后 1 小时 / 跳过本轮」，**只有点击现在整理才执行**。读取开启自动更新的推进中项目及其关联对话在上次检查后新增的内容；优先使用 DSH 默认模型输出受约束 JSON，失败则回退本地摘录。整理会更新近况、追加明确的下一步、难点、开发中版本与新增 DSH 内容作品，并留审计；整次整理可撤销。
 - **Agent 工具与导出**：默认只注册一个 `project_workbench` 网关工具（`action` + `input`，路由 9 个动作：列/读/建/改项目、自检、登记候选、整理近况、发现作品、重建自动作品归档）；`agentToolMode: full` 可恢复 9 个独立的 `project_workbench_*` 工具；工作台可导出 JSON。
@@ -28,12 +30,14 @@
 - 候选识别是启发式，最终由人确认，可改名、暂不登记或全部登记。
 - 只读顶层对话的用户/助手文字，不读取系统提示、工具日志或子代理内部消息；标题、摘要片段、会话 id 与候选理由保存在本机状态文件。
 - 不调用外部发布平台，也不读取 Grok Bot 或其他工具的作品。
+- 代码仓库、npm 包、Release、README/文档/截图集不归入「内容作品」；自动识别的工程交付物只写入版本、发布记录或资料素材。自动识别基于助手最终可见文字，可能把计划/口误等误判，高价值发布请手动核对；不把它当作 npm/GitHub 官方核验。
+- 「环节产出」始终来自可选的 `outputs.v1.json`，`outputs_hub.py` 只读导出，不会把版本或内容作品自动写回该配置。
 - 状态文件位于 `DSH_HOME/storages/project-workbench/state.v1.json`，原子写入并保留 `.bak`；不修改 DSH 核心、其他插件或原始对话。
 - 整理调用 DSH 默认模型时，将对应项目新增的关联对话片段交给当前配置的模型；失败/不可用时回退本地摘录。
 
 ## 安装与许可
 
-本包为独立增强分支 `dsh-project-workbench-plus@0.3.0`（基于 `dsh-project-workbench` 0.2.0）：推荐 `dsh plugin add dsh-project-workbench-plus`（npm 发布后）；当前可用 `dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.0/dsh-project-workbench-plus-0.3.0.tgz` 或 `dsh plugin add github:sam920/dsh-project-workbench-plus`；仓库见 https://github.com/sam920/dsh-project-workbench-plus 。兼容 DeepSeek Harness `0.3.0-rc.4` 与 `0.4.0-rc.1`。MIT License，© 2026 B3DDD（见 `LICENSE` 与 `NOTICE.md`）。
+本包为独立增强分支 `dsh-project-workbench-plus@0.3.1`（基于 `dsh-project-workbench` 0.2.0）：推荐 `dsh plugin add dsh-project-workbench-plus`；可用 `dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.1/dsh-project-workbench-plus-0.3.1.tgz` 或 `dsh plugin add github:sam920/dsh-project-workbench-plus`；仓库见 https://github.com/sam920/dsh-project-workbench-plus 。兼容 DeepSeek Harness `0.3.0-rc.4` 与 `0.4.0-rc.1`。MIT License，© 2026 B3DDD（见 `LICENSE` 与 `NOTICE.md`）。
 
 ## Plus 增强（相对上游 0.2.0）
 
