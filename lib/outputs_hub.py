@@ -66,7 +66,31 @@ def dsh_home():
 STORE = Path(os.environ.get("WORKBENCH_STORE") or (dsh_home() / "storages" / "project-workbench"))
 OUTPUTS_DB = Path(os.environ.get("WORKBENCH_OUTPUTS_DB") or (STORE / "outputs.v1.json"))
 STATE_DB = Path(os.environ.get("WORKBENCH_STATE_DB") or (STORE / "state.v1.json"))
-LEDGER = Path(os.environ.get("WORKBENCH_LEDGER") or (STORE / "ledger.json"))
+
+
+def resolve_ledger_path():
+    """Resolve the optional delivery ledger without breaking existing workspaces.
+
+    The first fork kept its ledger in the workspace root as ``AI产出交付台账.json``.
+    New installs may place ``ledger.json`` in the workbench store or point
+    ``WORKBENCH_LEDGER`` at another file. When neither is present, fall back to
+    the workspace-root file so legacy ``@family`` stage links keep resolving.
+    """
+    explicit = os.environ.get("WORKBENCH_LEDGER")
+    if explicit:
+        return Path(explicit)
+    store_ledger = STORE / "ledger.json"
+    if store_ledger.is_file():
+        return store_ledger
+    home = dsh_home()
+    if home.name.lower() == ".dsh":
+        workspace_ledger = home.parent / "AI产出交付台账.json"
+        if workspace_ledger.is_file():
+            return workspace_ledger
+    return store_ledger
+
+
+LEDGER = resolve_ledger_path()
 DL = Path(os.environ.get("WORKBENCH_DOWNLOADS_DIR") or (Path.home() / "Downloads"))
 
 TYPES = set(".pdf .docx .xlsx .pptx .doc .xls .ppt .md .tex .zip .epub .mobi .txt .csv .png .jpg .jpeg .json .ris .bib .html .tsv .svg .webp .tif .rtf .mp4 .mov .webm .mkv .avi .m4v .gif .mp3 .wav .m4a .srt .vtt".split())

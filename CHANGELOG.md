@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.8
+
+- Auto-enrichment attaches up to six gated matching conversations (manual seeds still keep six; generic/weak candidates remain filtered); auto-import also picks up project files whose names match the project name or tags.
+- Local 2026-12-30 audit patch (included in the published v0.3.8 tarball and installed package; `tests/exporter.test.mjs` is present in the source tree but not packed in the release asset): `lib/outputs_hub.py` falls back to the workspace-root `AI产出交付台账.json` when no store ledger or `WORKBENCH_LEDGER` is configured, restoring legacy `@family` stage links. Release/install notes now point to GitHub Release v0.3.8 while npm remains 0.3.2.
+- Tests: 32 total including the exporter fallback regression test.
+
 ## 0.3.7
 
 - Auto-discovery imports files whose names match the project name or tags; manual entries remain protected and idempotent. Added a corresponding regression test.

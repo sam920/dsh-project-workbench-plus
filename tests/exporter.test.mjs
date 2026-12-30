@@ -1,0 +1,65 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+
+test('exporter resolves legacy @family links from workspace ledger when store ledger is absent', () => {
+  const tmp = mkdtempSync(path.join(tmpdir(), 'pw-exporter-'))
+  try {
+    const store = path.join(tmp, '.dsh', 'storages', 'project-workbench')
+    const downloads = path.join(tmp, 'Downloads')
+    const docs = path.join(tmp, 'docs')
+    mkdirSync(store, { recursive: true })
+    mkdirSync(downloads, { recursive: true })
+    mkdirSync(docs, { recursive: true })
+    const doc = path.join(docs, 'demo_report_V1.md')
+    writeFileSync(doc, '# demo report\n', 'utf8')
+    writeFileSync(path.join(store, 'outputs.v1.json'), JSON.stringify({
+      version: 1,
+      projects: [{
+        projectId: 'p1',
+        code: 'PRJ-X',
+        name: 'Demo',
+        match: '',
+        auto: false,
+        ignored: [],
+        stages: [{ name: '交付', status: '完成', note: '', keywords: '', links: ['@demo_report'], versions: {} }],
+      }],
+    }), 'utf8')
+    writeFileSync(path.join(store, 'state.v1.json'), JSON.stringify({
+      projects: [{ id: 'p1', code: 'PRJ-X', name: 'Demo' }],
+    }), 'utf8')
+    writeFileSync(path.join(tmp, 'AI产出交付台账.json'), JSON.stringify({
+      records: [{ output_path: doc, src_paths: [], workspace: '', task: 'demo' }],
+    }), 'utf8')
+    const python = process.env.WORKBENCH_OUTPUTS_PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
+    const result = spawnSync(python, ['-B', '-X', 'utf8', path.join(repoRoot, 'lib', 'outputs_hub.py')], {
+      cwd: path.join(repoRoot, 'lib'),
+      env: {
+        ...process.env,
+        DSH_HOME: path.join(tmp, '.dsh'),
+        WORKBENCH_STORE: store,
+        WORKBENCH_DOWNLOADS_DIR: downloads,
+        WORKBENCH_LEDGER: '',
+      },
+      encoding: 'utf8',
+    })
+    assert.equal(result.status, 0, result.stderr)
+    const hub = JSON.parse(result.stdout)
+    const stage = hub.projects[0].stages[0]
+    assert.equal(stage.items.length, 1)
+    const item = stage.items[0]
+    assert.equal(item.name, 'demo_report')
+    assert.equal(item.files.length, 1)
+    assert.equal(item.files[0].path, doc)
+    assert.equal(item.files[0].name, 'demo_report_V1.md')
+    assert.equal(item.missingLatest, false)
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
