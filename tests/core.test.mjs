@@ -1047,3 +1047,31 @@ test('background auto-enrich links history but does not auto-review a project wi
     rmSync(tmp, { recursive: true, force: true })
   }
 })
+
+test('short distinctive project names auto-link while generic long names stay empty', () => {
+  const sessions = {
+    's-blf': {
+      id: 's-blf',
+      title: '牛乳铁蛋白结构预测与对接准备',
+      searchTerms: ['乳铁蛋白', '乳铁蛋', '铁蛋白', '乳铁', '铁蛋', 'blf', 'alphafold', 'boltz'],
+      userTerms: ['乳铁蛋白', 'bLF', '结构预测'],
+    },
+    's-week': {
+      id: 's-week',
+      title: '人工智能生物领域周报生成',
+      searchTerms: ['人工智能', '蛋白质', '预测', '周报'],
+      userTerms: ['人工智能', '周报'],
+    },
+    's-books': {
+      id: 's-books',
+      title: 'AI辅助生物医学研究新书推荐',
+      searchTerms: ['人工智能', '蛋白质', '应用', '新书'],
+      userTerms: ['人工智能', '新书'],
+    },
+  }
+  const blfMatches = matchSessionsToProject({ name: '乳铁蛋白', summary: '', tags: [], conversations: [] }, sessions, new Set())
+  assert.ok(blfMatches.includes('s-blf'))
+  assert.ok(!blfMatches.includes('s-week'))
+  const genericMatches = matchSessionsToProject({ name: '人工智能在蛋白质预测领域的应用', summary: '', tags: [], conversations: [] }, sessions, new Set())
+  assert.deepEqual(genericMatches, [])
+})

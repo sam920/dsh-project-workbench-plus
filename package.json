@@ -1,6 +1,6 @@
 {
   "name": "dsh-project-workbench-plus",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "type": "module",
   "description": "项目工作台增强版：自检 DSH 对话并归纳项目档案、阶段、版本与内容作品，自动归档内容作品与工程交付物，支持环节产出、项目脑图、项目专属对话与本地文档直开；界面跟随 DSH 语言支持中文 / English。",
   "license": "MIT",
