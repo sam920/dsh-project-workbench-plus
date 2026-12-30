@@ -38,7 +38,7 @@
 
 ## 安装与许可
 
-本包为独立增强分支 `dsh-project-workbench-plus@0.3.1`（基于 `dsh-project-workbench` 0.2.0）：推荐 `dsh plugin add dsh-project-workbench-plus`；可用 `dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.1/dsh-project-workbench-plus-0.3.1.tgz` 或 `dsh plugin add github:sam920/dsh-project-workbench-plus`；仓库见 https://github.com/sam920/dsh-project-workbench-plus 。兼容 DeepSeek Harness `0.3.0-rc.4` 与 `0.4.0-rc.1`。MIT License，© 2026 B3DDD（见 `LICENSE` 与 `NOTICE.md`）。
+本包为独立增强分支 `dsh-project-workbench-plus@0.3.3`（基于 `dsh-project-workbench` 0.2.0）：推荐 `dsh plugin add dsh-project-workbench-plus`；可用 `dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.3/dsh-project-workbench-plus-0.3.3.tgz` 或 `dsh plugin add github:sam920/dsh-project-workbench-plus`；仓库见 https://github.com/sam920/dsh-project-workbench-plus 。兼容 DeepSeek Harness `0.3.0-rc.4` 与 `0.4.0-rc.1`。MIT License，© 2026 B3DDD（见 `LICENSE` 与 `NOTICE.md`）。
 
 ## Plus 增强（相对上游 0.2.0）
 

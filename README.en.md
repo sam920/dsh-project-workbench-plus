@@ -1,10 +1,10 @@
 # Project workbench Plus · dsh-project-workbench-plus
 
-> An independent enhanced fork of [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) 0.2.0 (MIT), published as `dsh-project-workbench-plus` version `0.3.1`. Not affiliated with the original author. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). 中文说明见 [README.md](README.md)。
+> An independent enhanced fork of [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) 0.2.0 (MIT), published as `dsh-project-workbench-plus` version `0.3.3`. Not affiliated with the original author. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). 中文说明见 [README.md](README.md)。
 
 Project workbench lives inside DeepSeek Harness: it scans DSH conversations and turns projects in progress into records you can open and continue — origin, stage, versions, status, content works, releases and publications. The interface follows DSH's active language: Chinese or English.
 
-## Highlights in 0.3.1
+## Highlights in 0.3.3
 
 - **Automatic capture**: `project_workbench create` links the calling conversation through the tool execution context, then scans it immediately. Linked active conversations are incrementally rescanned after assistant replies / turn end (debounced, no LLM). Manual records always win.
 - **Separate engineering deliverables**: npm packages, GitHub Releases and local release archives are detected from explicit user-visible assistant messages and recorded under **releases**, **publications** and **assets** with provenance (`origin: "auto-capture"`, source conversation/message seq, evidence). Content works stay limited to articles, videos, animations, slides and cards.
@@ -24,8 +24,8 @@ Project workbench lives inside DeepSeek Harness: it scans DSH conversations and 
 
 Requires DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1` (verified on `0.3.0-rc.5`). Pure JavaScript Host + Web Client, plus an optional Python 3 exporter for stage outputs.
 
-- npm (recommended): `dsh plugin add dsh-project-workbench-plus` or `dsh plugin add dsh-project-workbench-plus@0.3.1` to bypass the short propagation wait.
-- GitHub Release tarball: `dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.1/dsh-project-workbench-plus-0.3.1.tgz`
+- npm (recommended): `dsh plugin add dsh-project-workbench-plus` or `dsh plugin add dsh-project-workbench-plus@0.3.3` to bypass the short propagation wait.
+- GitHub Release tarball: `dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.3/dsh-project-workbench-plus-0.3.3.tgz`
 - GitHub source: `dsh plugin add github:sam920/dsh-project-workbench-plus`
 - Repository: https://github.com/sam920/dsh-project-workbench-plus
 

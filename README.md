@@ -2,7 +2,7 @@
 
 > **代码项目太多，全靠自己记忆会管不过来。**
 >
-> 本包是基于 [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) `0.2.0`（MIT）的独立增强分支，包名改为 `dsh-project-workbench-plus`、版本 `0.3.1`。与原作者无隶属关系；上游版权与许可见 [LICENSE](LICENSE)，修改说明见 [NOTICE.md](NOTICE.md)。English README: [README.en.md](README.en.md)。
+> 本包是基于 [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) `0.2.0`（MIT）的独立增强分支，包名改为 `dsh-project-workbench-plus`、版本 `0.3.3`。与原作者无隶属关系；上游版权与许可见 [LICENSE](LICENSE)，修改说明见 [NOTICE.md](NOTICE.md)。English README: [README.en.md](README.en.md)。
 
 它住在 DeepSeek Harness 里：自检 DSH 对话，把正在推进的项目收成可打开、可接着做的项目档案（初衷、阶段、版本、近况、内容作品、发布记录），并在原版基础上增加了**环节产出、项目脑图、项目专属对话、本地文档直开**。
 
@@ -22,10 +22,10 @@
 
 要求：DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1`（本包在 `0.3.0-rc.5` 上验证）。纯 JavaScript Host + Web Client，外加一个**可选**的 Python 3 导出脚本（没有 Python 时仅「环节产出」为空，其余功能不受影响）。
 
-- npm（推荐）：`dsh plugin add dsh-project-workbench-plus`（刚发布的版本 24 小时内 pnpm 可能默认跳过，可写 `dsh plugin add dsh-project-workbench-plus@0.3.1` 立即安装）。
-- GitHub Release 预构建包（无需 npm）：`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.1/dsh-project-workbench-plus-0.3.1.tgz`
+- npm（推荐）：`dsh plugin add dsh-project-workbench-plus`（刚发布的版本 24 小时内 pnpm 可能默认跳过，可写 `dsh plugin add dsh-project-workbench-plus@0.3.3` 立即安装）。
+- GitHub Release 预构建包（无需 npm）：`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.3/dsh-project-workbench-plus-0.3.3.tgz`
 - GitHub 源码：`dsh plugin add github:sam920/dsh-project-workbench-plus`
-- 本地 tgz：在 DSH 的「插件」页选择构建出的 `dsh-project-workbench-plus-0.3.1.tgz` 安装（desktop profile 由应用管理，请用应用内插件页）。
+- 本地 tgz：在 DSH 的「插件」页选择构建出的 `dsh-project-workbench-plus-0.3.3.tgz` 安装（desktop profile 由应用管理，请用应用内插件页）。
 - 仓库地址：<https://github.com/sam920/dsh-project-workbench-plus>；问题反馈：<https://github.com/sam920/dsh-project-workbench-plus/issues>
 - 安装后重启/刷新 DSH；左侧栏出现「项目工作台」。
 
