@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3
+
+- Self-check now auto-enriches newly created projects: when a project has no historical conversations linked yet, strongly related past top-level conversations (matched by distinctive project-name terms, deterministic scoring) are attached automatically with the label "自检自动关联", and an auto-discovery pass runs over them.
+- AI output filing: documents/reports/LaTeX/PPT/ZIP files linked in assistant replies of the matched conversations are collected (reference libraries, internal notes, archives and version duplicates filtered; newest file per version family kept) and written into the workbench-owned `outputs.v1.json` as an auto-generated "AI 产出" stage, so the 环节产出 tab and mind map show them immediately. A hand-written outputs entry for the same project is never overwritten.
+- New-project matching is conservative and only applies to active projects without historical conversations; existing curated projects are left untouched. Added tests for auto-linking and stage-output generation.
+
 ## 0.3.2
 
 - Conversation self-check: periodic refresh is now event-driven. Session events mark a conversation dirty; an idle periodic pass does nothing (no full session listing), and an active pass reads only the dirty conversations instead of enumerating the whole corpus. Manual and startup scans still reconcile metadata and read only new or changed conversations.
