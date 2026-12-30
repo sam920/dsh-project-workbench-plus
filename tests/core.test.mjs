@@ -1015,6 +1015,8 @@ test('version ordering follows semver prerelease precedence', () => {
   assert.ok(compareVersions('v1.0.0-beta.1', 'v1.0.0-alpha.9') > 0)
   assert.equal(compareVersions('v1.0.0+build1', 'v1.0.0+build2'), 0)
   assert.equal(compareVersions('v1.2', 'v1.2.0'), 0)
+  assert.equal(compareVersions('v1.0.0-beta.1', 'v1.0.0-beta.1'), 0)
+  assert.ok(compareVersions('v1.0.0-alpha.Beta', 'v1.0.0-alpha.beta') < 0)
 })
 
 test('background auto-enrich links history but does not auto-review a project with autoUpdate off', async () => {
@@ -1098,6 +1100,59 @@ test('auto-discovery imports files whose names match the project name or tags', 
     assert.ok(links.includes('乳铁蛋白表达方案.md'))
     assert.ok(links.includes('乳铁蛋白成本表.csv'))
     assert.ok(!links.includes('无关项目文档.md'))
+  } finally {
+    if (previous === undefined) delete process.env.WORKBENCH_SCAN_DIRS
+    else process.env.WORKBENCH_SCAN_DIRS = previous
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('single-word distinctive project names auto-link without n-gram padding', () => {
+  const sessions = {
+    's-af': {
+      id: 's-af',
+      title: 'AlphaFold structure prediction',
+      searchTerms: ['alphafold', 'structure', 'prediction'],
+      userTerms: ['alphafold'],
+    },
+    's-other': {
+      id: 's-other',
+      title: 'Unrelated report',
+      searchTerms: ['unrelated', 'report'],
+      userTerms: ['unrelated'],
+    },
+  }
+  const matches = matchSessionsToProject({ name: 'AlphaFold', summary: '', tags: [], conversations: [] }, sessions, new Set())
+  assert.deepEqual(matches, ['s-af'])
+})
+
+test('auto-discovery matches mixed names and avoids short ASCII substring false positives', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-autofiles-mixed-'))
+  const scanRoot = path.join(tmp, 'exports')
+  mkdirSync(scanRoot, { recursive: true })
+  for (const name of ['AI_notes.md', 'training_notes.md', '乳铁蛋白_方案.md', 'bLF_model.pdb', '无关项目文档.md']) {
+    writeFileSync(path.join(scanRoot, name), 'x')
+  }
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const service = new WorkbenchService({ store, sessionQuery: { async listSessions() { return [] } } })
+  const previous = process.env.WORKBENCH_SCAN_DIRS
+  process.env.WORKBENCH_SCAN_DIRS = scanRoot
+  try {
+    const ai = await service.createProject({ name: 'AI', type: 'research' })
+    const blf = await service.createProject({ name: '乳铁蛋白_bLF', type: 'research' })
+    await service.scan({ force: false })
+    const outputs = JSON.parse(readFileSync(path.join(tmp, 'outputs.v1.json'), 'utf8'))
+    const linksFor = (id) => {
+      const entry = outputs.projects.find((item) => item.projectId === id)
+      return (entry?.stages || []).flatMap((stage) => stage.links).map((p) => path.basename(p))
+    }
+    const aiLinks = linksFor(ai.id)
+    assert.ok(aiLinks.includes('AI_notes.md'))
+    assert.ok(!aiLinks.includes('training_notes.md'))
+    const blfLinks = linksFor(blf.id)
+    assert.ok(blfLinks.includes('乳铁蛋白_方案.md'))
+    assert.ok(blfLinks.includes('bLF_model.pdb'))
+    assert.ok(!blfLinks.includes('无关项目文档.md'))
   } finally {
     if (previous === undefined) delete process.env.WORKBENCH_SCAN_DIRS
     else process.env.WORKBENCH_SCAN_DIRS = previous

@@ -1,9 +1,15 @@
 # Changelog
 
+## 0.3.9
+
+- Auto-discovery fixes: mixed-language names/tags such as `乳铁蛋白_bLF` now match each language part; short ASCII names match whole filename tokens (`AI` no longer matches `training`); single-word English project names such as `AlphaFold` auto-link without n-gram padding; and exporter `TYPES` now accepts the `.pdb`, `.cif`, `.fasta`, `.fa`, `.htm` and `.tiff` outputs that auto-import can add.
+- Semver prerelease identifiers now use locale-independent code-point ordering.
+- Tests: 35 total, adding single-word English name matching, mixed-name/short-token auto-discovery and scientific-output exporter regressions. Docs updated to the published 0.3.8 npm state and the 0.3.9 version.
+
 ## 0.3.8
 
 - Auto-enrichment attaches up to six gated matching conversations (manual seeds still keep six; generic/weak candidates remain filtered); auto-import also picks up project files whose names match the project name or tags.
-- Local 2026-12-30 audit patch (included in the published v0.3.8 tarball and installed package; `tests/exporter.test.mjs` is present in the source tree but not packed in the release asset): `lib/outputs_hub.py` falls back to the workspace-root `AI产出交付台账.json` when no store ledger or `WORKBENCH_LEDGER` is configured, restoring legacy `@family` stage links. Release/install notes now point to GitHub Release v0.3.8 while npm remains 0.3.2.
+- Local 2026-12-30 audit patch (included in the published v0.3.8 tarball and installed package; `tests/exporter.test.mjs` is present in the source tree but not packed in the release asset): `lib/outputs_hub.py` falls back to the workspace-root `AI产出交付台账.json` when no store ledger or `WORKBENCH_LEDGER` is configured, restoring legacy `@family` stage links. Release/install notes point to GitHub Release v0.3.8; the package was also published to npm as 0.3.8.
 - Tests: 32 total including the exporter fallback regression test.
 
 ## 0.3.7

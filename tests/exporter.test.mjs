@@ -63,3 +63,42 @@ test('exporter resolves legacy @family links from workspace ledger when store le
     rmSync(tmp, { recursive: true, force: true })
   }
 })
+
+test('exporter keeps scientific structure and sequence outputs discovered by the plugin', () => {
+  const tmp = mkdtempSync(path.join(tmpdir(), 'pw-exporter-sci-'))
+  try {
+    const store = path.join(tmp, '.dsh', 'storages', 'project-workbench')
+    const downloads = path.join(tmp, 'Downloads')
+    const docs = path.join(tmp, 'docs')
+    mkdirSync(store, { recursive: true })
+    mkdirSync(downloads, { recursive: true })
+    mkdirSync(docs, { recursive: true })
+    const pdb = path.join(docs, 'demo_model.pdb')
+    const fasta = path.join(docs, 'demo_sequence.fasta')
+    writeFileSync(pdb, 'ATOM\n')
+    writeFileSync(fasta, '>demo\nMK\n')
+    writeFileSync(path.join(store, 'outputs.v1.json'), JSON.stringify({
+      version: 1,
+      projects: [{
+        projectId: 'p1', code: 'PRJ-X', name: 'Demo', match: '', auto: false, ignored: [],
+        stages: [{ name: '交付', status: '完成', note: '', keywords: '', links: [pdb, fasta], versions: {} }],
+      }],
+    }), 'utf8')
+    writeFileSync(path.join(store, 'state.v1.json'), JSON.stringify({
+      projects: [{ id: 'p1', code: 'PRJ-X', name: 'Demo' }],
+    }), 'utf8')
+    const python = process.env.WORKBENCH_OUTPUTS_PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
+    const result = spawnSync(python, ['-B', '-X', 'utf8', path.join(repoRoot, 'lib', 'outputs_hub.py')], {
+      cwd: path.join(repoRoot, 'lib'),
+      env: { ...process.env, DSH_HOME: path.join(tmp, '.dsh'), WORKBENCH_STORE: store, WORKBENCH_DOWNLOADS_DIR: downloads, WORKBENCH_LEDGER: '' },
+      encoding: 'utf8',
+    })
+    assert.equal(result.status, 0, result.stderr)
+    const hub = JSON.parse(result.stdout)
+    const items = hub.projects[0].stages[0].items
+    assert.deepEqual(items.map((item) => item.name).sort(), ['demo_model', 'demo_sequence'])
+    assert.equal(items.reduce((sum, item) => sum + item.files.length, 0), 2)
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})

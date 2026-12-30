@@ -2,7 +2,7 @@
 
 > **代码项目太多，全靠自己记忆会管不过来。**
 >
-> 本包是基于 [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) `0.2.0`（MIT）的独立增强分支，包名改为 `dsh-project-workbench-plus`、版本 `0.3.8`。与原作者无隶属关系；上游版权与许可见 [LICENSE](LICENSE)，修改说明见 [NOTICE.md](NOTICE.md)。English README: [README.en.md](README.en.md)。
+> 本包是基于 [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) `0.2.0`（MIT）的独立增强分支，包名改为 `dsh-project-workbench-plus`、版本 `0.3.9`。与原作者无隶属关系；上游版权与许可见 [LICENSE](LICENSE)，修改说明见 [NOTICE.md](NOTICE.md)。English README: [README.en.md](README.en.md)。
 
 它住在 DeepSeek Harness 里：自检 DSH 对话，把正在推进的项目收成可打开、可接着做的项目档案（初衷、阶段、版本、近况、内容作品、发布记录），并在原版基础上增加了**环节产出、项目脑图、项目专属对话、本地文档直开**。
 
@@ -22,10 +22,10 @@
 
 要求：DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1`（本包在 `0.3.0-rc.5` 上验证，并在本机 `0.4.0-rc.2` 上完成运行与回归）。纯 JavaScript Host + Web Client，外加一个**可选**的 Python 3 导出脚本（没有 Python 时仅「环节产出」为空，其余功能不受影响）。
 
-- npm：`dsh plugin add dsh-project-workbench-plus`（**注意**：截至 2026-12-30，npm 上最新版本为 `0.3.2`，最新 GitHub Release 为 `0.3.8`；`0.3.8` 已发布到 GitHub Release，但尚未发布到 npm）。
-- GitHub Release 预构建包（最新已发布 0.3.8，无需 npm）：`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.8/dsh-project-workbench-plus-0.3.8.tgz`
-- GitHub 源码：`dsh plugin add github:sam920/dsh-project-workbench-plus`（main 为 0.3.8 源码）
-- 本地 tgz：在 DSH 的「插件」页选择 `dsh-project-workbench-plus-0.3.8.tgz`（或本地构建的 0.3.8 tgz）安装（desktop profile 由应用管理，请用应用内插件页）。
+- npm：`dsh plugin add dsh-project-workbench-plus`（npm 与 GitHub Release 最新均为 `0.3.9`）。
+- GitHub Release 预构建包（最新已发布 0.3.9，无需 npm）：`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.9/dsh-project-workbench-plus-0.3.9.tgz`
+- GitHub 源码：`dsh plugin add github:sam920/dsh-project-workbench-plus`（main 为 0.3.9 源码）
+- 本地 tgz：在 DSH 的「插件」页选择 `dsh-project-workbench-plus-0.3.9.tgz`（或本地构建的 0.3.9 tgz）安装（desktop profile 由应用管理，请用应用内插件页）。
 - 仓库地址：<https://github.com/sam920/dsh-project-workbench-plus>；问题反馈：<https://github.com/sam920/dsh-project-workbench-plus/issues>
 - 安装后重启/刷新 DSH；左侧栏出现「项目工作台」。
 
@@ -36,7 +36,7 @@
 1. 左侧栏打开 **项目工作台**（English UI: **Project workbench**），首次打开约 1–2 秒后自动自检对话；在候选弹窗逐项确认登记。界面语言跟随 DSH 设置，不需要单独安装语言包。
 2. 在项目里编辑档案、切换开发阶段、登记版本、内容作品与平台发布。
 3. 「环节产出」「项目脑图」「项目专属对话」在每个项目详情中可用（详见下文配置）。
-4. 顶部「整理近况」「提醒设置」与上游一致。Agent 可调用 `project_workbench`（`action` + `input`）：`list / get / create / update / scan / register_candidate / run_review / discover_productions / rebuild_auto_productions`；`get` 返回项包含 `outputs`。
+4. 顶部「整理近况」「提醒设置」与上游一致。Agent 可调用 `project_workbench`（`action` + `input`）：`list / get / create / update / scan / register_candidate / run_review / refresh_links / discover_productions / rebuild_auto_productions`；`get` 返回项包含 `outputs`。
 
 ## 可选配置
 
@@ -97,7 +97,7 @@
 - 匹配依据包括项目名称、摘要、标签、意图/规划和手动关联的种子对话（`label: 手动关联`；种子只使用标题与用户词，不使用助手/工具循环词）。项目有非名称标签时，候选至少命中 2 个不同标签词（标签词不足 2 个时命中 1 个），避免单个歧义词（如 `cap`）或“人工智能”这类泛化词把周报、新书推荐吸进来；无标签但有种子的项目则要求命中一个非项目名称的种子/画像上下文词。
 - 同一个对话可以同时属于多个项目：匹配只排除本项目已关联的对话，不再使用跨项目的全局排除。
 - 手动「关联对话」会写入 `label: 手动关联` 与 `historical: true`；下一次 `run_review` 会从消息 0 全量读取一次，并采集其中所有显式文件链接（不要求文件名重复项目名或标题），之后才按增量整理。
-- `project_workbench` 新增 `refresh_links{projectId}`：按当前画像和种子重算自动关联，只替换 `label: 自检自动关联` 的对话（默认有种子最多 6 个、无种子最多 1 个），保留项目专属对话和手动关联；项目既无画像也无种子时返回 `skipped`，不猜测。新增的自动对话需再运行一次 `run_review` 才会导入近况和产出。
+- `project_workbench` 新增 `refresh_links{projectId}`：按当前画像和种子重算自动关联，只替换 `label: 自检自动关联` 的对话（最多 6 个），保留项目专属对话和手动关联；项目既无画像也无种子时返回 `skipped`，不猜测。新增的自动对话需再运行一次 `run_review` 才会导入近况和产出。
 
 ### 2. 本地文档打开白名单（`allowed-roots.json`）
 

@@ -93,7 +93,7 @@ def resolve_ledger_path():
 LEDGER = resolve_ledger_path()
 DL = Path(os.environ.get("WORKBENCH_DOWNLOADS_DIR") or (Path.home() / "Downloads"))
 
-TYPES = set(".pdf .docx .xlsx .pptx .doc .xls .ppt .md .tex .zip .epub .mobi .txt .csv .png .jpg .jpeg .json .ris .bib .html .tsv .svg .webp .tif .rtf .mp4 .mov .webm .mkv .avi .m4v .gif .mp3 .wav .m4a .srt .vtt".split())
+TYPES = set(".pdf .docx .xlsx .pptx .doc .xls .ppt .md .tex .zip .epub .mobi .txt .csv .png .jpg .jpeg .json .ris .bib .html .htm .tsv .svg .webp .tif .tiff .rtf .mp4 .mov .webm .mkv .avi .m4v .gif .mp3 .wav .m4a .srt .vtt .fa .fasta .pdb .cif".split())
 
 # Kept empty by default: projects can define per-stage `keywords` in outputs.v1.json.
 DEFAULTS = {}
