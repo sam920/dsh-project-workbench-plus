@@ -256,6 +256,10 @@ window.__ModuleLoader__.load({
     "已关闭自动内容更新；已归档数据不受影响": "Automatic content updates off; archived data is unaffected",
     "最近更新 {0}": "Last updated {0}",
     "编辑档案": "Edit record",
+    "双击编辑": "Double-click to edit",
+    "保存失败": "Save failed",
+    "已保存修改": "Changes saved",
+    "双击档案中的标题、简介、近况、初衷或规划可直接编辑": "Double-click the title, summary, status, intent or plan text to edit in place; Enter saves and Esc cancels.",
     "整理此项目": "Review this project",
     "项目已恢复为「推进中」": "Project restored to “Active”",
     "恢复项目": "Restore project",
@@ -929,6 +933,13 @@ window.__ModuleLoader__.load({
 .pw-project-title { margin: 0; font-size: clamp(26px, 3.1vw, 43px); font-weight: 300; line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
 .pw-project-actions { display: flex; gap: 6px; align-items: center; flex: none; padding-top: 5px; flex-wrap: wrap; justify-content: flex-end; }
 .pw-project-summary { margin: 12px 0 0; max-width: 47em; font-size: 13.5px; line-height: 1.75; color: var(--pw-muted); }
+.pw-inline-editable { cursor: text; border-radius: 2px; transition: background .15s ease, box-shadow .15s ease; }
+.pw-inline-editable:hover { background: color-mix(in srgb, var(--pw-accent) 9%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--pw-accent) 28%, transparent); }
+.pw-inline-editable.is-placeholder { opacity: .78; }
+.pw-inline-editor { display: block; box-sizing: border-box; width: 100%; max-width: 47em; font: inherit; line-height: inherit; letter-spacing: inherit; color: var(--pw-ink); background: var(--pw-paper); border: 1px solid var(--pw-accent); border-radius: 2px; padding: 5px 7px; resize: vertical; box-shadow: 0 0 0 2px color-mix(in srgb, var(--pw-accent) 16%, transparent); }
+.pw-inline-editor:focus { outline: none; }
+.pw-inline-editor.is-multiline { min-height: 76px; }
+.pw-status-copy .pw-inline-editor { max-width: none; }
 .pw-archive-banner { margin-top: 15px; padding: 11px 14px; background: var(--pw-surface); display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--pw-muted); }
 .pw-archive-banner b { color: var(--pw-ink); font-weight: 650; }
 .pw-status-callout { margin-top: 16px; padding: 15px 17px 14px; background: var(--pw-surface); display: grid; grid-template-columns: 52px minmax(0,1fr); gap: 12px; }
@@ -2500,6 +2511,78 @@ window.__ModuleLoader__.load({
         h('p', { className: 'pw-asst-foot' }, T('想直接延续项目长期上下文，可点「打开项目主对话」在原有对话里输入；「发送到新对话」会新开一个对话，并把项目、环节和当前指令一起带过去。')))
     }
 
+    function InlineEditText({ value, placeholder, multiline = false, onSave, as = 'p', className = '', disabled = false, ariaLabel }) {
+      const [editing, setEditing] = useState(false)
+      const [draft, setDraft] = useState(String(value ?? ''))
+      const [busy, setBusy] = useState(false)
+      const cancelRef = useRef(false)
+      const inputRef = useRef(null)
+      useEffect(() => {
+        if (!editing) setDraft(String(value ?? ''))
+      }, [value, editing])
+      useEffect(() => {
+        if (!editing || !inputRef.current) return
+        try { inputRef.current.focus(); if (inputRef.current.select) inputRef.current.select() } catch { /* focus is best effort */ }
+      }, [editing])
+      async function commit() {
+        if (busy) return
+        const raw = String(draft ?? '')
+        const next = multiline ? raw.trim() : raw.replace(/\s+/g, ' ').trim()
+        if (next === String(value ?? '').trim()) { setEditing(false); return }
+        setBusy(true)
+        let ok = true
+        try { ok = await onSave(next) } catch (error) {
+          ok = false
+          uiStore.notify(String(error?.message || error || T('保存失败')), 'error')
+        }
+        setBusy(false)
+        if (ok !== false) setEditing(false)
+      }
+      function cancel() {
+        cancelRef.current = true
+        setEditing(false)
+      }
+      if (editing) {
+        return h(multiline ? 'textarea' : 'input', {
+          ref: inputRef,
+          className: `${className} pw-inline-editor${multiline ? ' is-multiline' : ''}`,
+          value: draft,
+          rows: multiline ? 4 : undefined,
+          disabled: busy,
+          'aria-label': ariaLabel || T('双击编辑'),
+          title: T('双击编辑'),
+          onChange: event => setDraft(event.target.value),
+          onBlur: () => {
+            if (busy) return
+            if (cancelRef.current) { cancelRef.current = false; return }
+            void commit()
+          },
+          onKeyDown: event => {
+            if (event.key === 'Escape') { event.preventDefault(); cancel(); return }
+            if (event.key === 'Enter' && (!multiline || event.ctrlKey || event.metaKey)) {
+              event.preventDefault()
+              event.currentTarget.blur()
+            }
+          },
+        })
+      }
+      const Tag = as || 'p'
+      const hasValue = Boolean(value && String(value).trim())
+      return h(Tag, {
+        className: `${className} pw-inline-editable${hasValue ? '' : ' is-placeholder'}`,
+        title: T('双击编辑'),
+        'data-inline-edit': 'true',
+        onDoubleClick: event => {
+          if (disabled) return
+          event.preventDefault()
+          event.stopPropagation()
+          cancelRef.current = false
+          setDraft(String(value ?? ''))
+          setEditing(true)
+        },
+      }, hasValue ? value : (placeholder || ''))
+    }
+
     function ProjectDetail({ project, state, catalog, ui, ctx }) {
       const updateBusy = ui.reviewBusy || state.review.running
       const isArchived = project.status === 'archived'
@@ -2530,21 +2613,38 @@ window.__ModuleLoader__.load({
             h('span', null, project.code), h('span', null, '·'), h('span', null, labelOf(catalog, 'projectTypes', project.type, project.type)),
             h('span', null, '·'), h('span', null, T`最近更新 ${formatTime(project.updatedAt, 'full')}`)),
           h('div', { className: 'pw-project-title-row' },
-            h('h2', { className: 'pw-project-title' }, project.name),
+            h(InlineEditText, {
+              as: 'h2', className: 'pw-project-title', value: project.name, disabled: isArchived,
+              ariaLabel: T('项目名称'),
+              onSave: async next => {
+                if (!next) { uiStore.notify(T('项目名称不能为空'), 'error'); return false }
+                return savePatch(project.id, { name: next }, T('已保存修改'))
+              },
+            }),
             h('div', { className: 'pw-project-actions' },
-              h('button', { type: 'button', className: 'pw-btn pw-btn--sm', onClick: () => uiStore.openModal({ type: 'editProject', projectId: project.id }) }, h(Icon, { name: 'edit', size: 13 }), T('编辑档案')),
+              h('button', { type: 'button', className: 'pw-btn pw-btn--sm', title: T('双击档案中的标题、简介、近况、初衷或规划可直接编辑'), onClick: () => uiStore.openModal({ type: 'editProject', projectId: project.id }) }, h(Icon, { name: 'edit', size: 13 }), T('编辑档案')),
               !isArchived && h('button', { type: 'button', className: 'pw-btn pw-btn--sm', disabled: updateBusy, onClick: () => runReviewAction('manual', [project.id]) }, h(Icon, { name: 'spark', size: 13 }), T('整理此项目')),
               isArchived
                 ? h('button', { type: 'button', className: 'pw-btn pw-btn--sm', onClick: () => savePatch(project.id, { status: 'active' }, T('项目已恢复为「推进中」')) }, h(Icon, { name: 'restore', size: 13 }), T('恢复项目'))
                 : h('button', { type: 'button', className: 'pw-btn pw-btn--sm pw-btn--ghost', onClick: () => uiStore.openModal({ type: 'confirmArchive', projectId: project.id }) }, h(Icon, { name: 'archive', size: 13 }), T('归档')))),
-          h('p', { className: 'pw-project-summary' }, project.summary || T('还没有写下项目定义。用「编辑档案」补充初衷、成功标准和边界。')),
+          h(InlineEditText, {
+            as: 'p', className: 'pw-project-summary', multiline: true, value: project.summary, disabled: isArchived,
+            placeholder: T('还没有写下项目定义。用「编辑档案」补充初衷、成功标准和边界。'),
+            ariaLabel: T('项目定义（一句话是什么）'),
+            onSave: next => savePatch(project.id, { summary: next }, T('已保存修改')),
+          }),
           isArchived && h('div', { className: 'pw-archive-banner', role: 'status' },
             h('span', null, h('b', null, T('归档项目')), T` · 已于 ${formatTime(project.archivedAt, 'date')} 归档。对话可能在 DSH 里已经隐藏，但项目档案、版本、作品与对话快照都保存在这里。`),
             h('span', { className: 'pw-chip pw-chip--ink' }, T('不计入自动整理'))),
           h('div', { className: 'pw-status-callout' },
             h('div', { className: 'pw-status-rail' }, h('span', { 'aria-hidden': 'true' }), h('span', null, 'NOW')),
             h('div', { className: 'pw-status-copy' },
-              h('p', null, project.statusSummary || T('尚未整理近况。点击「整理此项目」读取关联对话中的新增内容，或先在「编辑档案」补充。')),
+              h(InlineEditText, {
+                as: 'p', multiline: true, value: project.statusSummary, disabled: isArchived,
+                placeholder: T('尚未整理近况。点击「整理此项目」读取关联对话中的新增内容，或先在「编辑档案」补充。'),
+                ariaLabel: T('当前近况'),
+                onSave: next => savePatch(project.id, { statusSummary: next }, T('已保存修改')),
+              }),
               h('small', null, project.lastReviewedAt ? T`上次整理 ${formatTime(project.lastReviewedAt, 'short')} · 自动更新起点 ${formatTime(project.reviewFromAt, 'short')}` : T`尚未整理 · 自动更新起点 ${formatTime(project.reviewFromAt, 'short')} · ${project.autoUpdate ? T('自动内容更新已开启') : T('自动内容更新已关闭')}`))),
           h('div', { className: 'pw-stage-wrap' },
             h('div', { className: 'pw-stagebar', role: 'group', 'aria-label': T('开发阶段') },
@@ -2613,14 +2713,27 @@ window.__ModuleLoader__.load({
           no: '01', title: T('开发初衷'), en: 'ORIGIN / INTENT',
           actions: h(ActionLink, { onClick: () => uiStore.openModal({ type: 'editProject', projectId: project.id }) }, T('编辑档案')),
         },
-        intent.origin
-          ? h('blockquote', { className: 'pw-quote' }, intent.origin)
-          : h('p', { className: 'pw-empty-copy' }, T('还没有登记开发初衷。写清楚「为什么是这件事、凭什么是这个形态」，后面的取舍才有依据。')),
+        h(InlineEditText, {
+          as: intent.origin ? 'blockquote' : 'p',
+          className: intent.origin ? 'pw-quote' : 'pw-empty-copy',
+          multiline: true, value: intent.origin,
+          placeholder: T('还没有登记开发初衷。写清楚「为什么是这件事、凭什么是这个形态」，后面的取舍才有依据。'),
+          ariaLabel: T('开发初衷 / 产品哲学'),
+          onSave: next => savePatch(project.id, { intent: { origin: next } }, T('已保存修改')),
+        }),
         h('div', { className: 'pw-meta-grid' },
           h('div', { className: `pw-meta-block${intent.targetAudience ? '' : ' is-empty'}` },
-            h('span', { className: 'pw-meta-k' }, T('服务对象 / ICP')), h('p', { className: 'pw-meta-v' }, intent.targetAudience || T('待补充：做给谁用 / 给谁读。'))),
+            h('span', { className: 'pw-meta-k' }, T('服务对象 / ICP')), h(InlineEditText, {
+              as: 'p', className: 'pw-meta-v', multiline: true, value: intent.targetAudience,
+              placeholder: T('待补充：做给谁用 / 给谁读。'), ariaLabel: T('目标用户 / 读者'),
+              onSave: next => savePatch(project.id, { intent: { targetAudience: next } }, T('已保存修改')),
+            })),
           h('div', { className: `pw-meta-block${intent.successCriteria ? '' : ' is-empty'}` },
-            h('span', { className: 'pw-meta-k' }, T('一句话成功标准')), h('p', { className: 'pw-meta-v' }, intent.successCriteria || T('待补充：怎么算成？标准改了就回到 P-1。')))),
+            h('span', { className: 'pw-meta-k' }, T('一句话成功标准')), h(InlineEditText, {
+              as: 'p', className: 'pw-meta-v', multiline: true, value: intent.successCriteria,
+              placeholder: T('待补充：怎么算成？标准改了就回到 P-1。'), ariaLabel: T('一句话成功标准'),
+              onSave: next => savePatch(project.id, { intent: { successCriteria: next } }, T('已保存修改')),
+            }))),
         h('div', { className: 'pw-inline-facts' },
           h('span', null, T('阶段 '), h('b', null, stages.find(s => s.id === project.stage)?.label || project.stage)),
           h('span', null, T('当前版本 '), h('b', null, project.currentVersion || 'v0.1.0')),
@@ -2644,10 +2757,20 @@ window.__ModuleLoader__.load({
         },
         h('div', { className: 'pw-plan-body' },
           h('div', null,
-            plan.design ? h('div', { className: 'pw-prose' }, plan.design) : h(EmptyCopy, null, T('还没有规划设计。把范围、架构、路径和关键取舍写在这里。')),
+            h(InlineEditText, {
+              as: 'div', className: plan.design ? 'pw-prose' : 'pw-empty-copy', multiline: true, value: plan.design,
+              placeholder: T('还没有规划设计。把范围、架构、路径和关键取舍写在这里。'), ariaLabel: T('规划设计'),
+              onSave: next => savePatch(project.id, { plan: { design: next } }, T('已保存修改')),
+            }),
             h('div', { className: 'pw-grid-2 pw-mt-12' },
-              h('div', { className: 'pw-card' }, h('div', { className: 'pw-card-k' }, T('本阶段范围 / IN')), h('p', { className: 'pw-meta-v' }, plan.scope || T('待补充'))),
-              h('div', { className: 'pw-card' }, h('div', { className: 'pw-card-k' }, T('明确不做 / OUT')), h('p', { className: 'pw-meta-v' }, plan.outOfScope || T('待补充'))))),
+              h('div', { className: 'pw-card' }, h('div', { className: 'pw-card-k' }, T('本阶段范围 / IN')), h(InlineEditText, {
+                as: 'p', className: 'pw-meta-v', multiline: true, value: plan.scope, placeholder: T('待补充'), ariaLabel: T('本阶段范围 / IN'),
+                onSave: next => savePatch(project.id, { plan: { scope: next } }, T('已保存修改')),
+              })),
+              h('div', { className: 'pw-card' }, h('div', { className: 'pw-card-k' }, T('明确不做 / OUT')), h(InlineEditText, {
+                as: 'p', className: 'pw-meta-v', multiline: true, value: plan.outOfScope, placeholder: T('待补充'), ariaLabel: T('明确不做 / OUT'),
+                onSave: next => savePatch(project.id, { plan: { outOfScope: next } }, T('已保存修改')),
+              })))),
           h('div', { className: 'pw-card' },
             h('div', { className: 'pw-card-k' }, h('span', null, T('里程碑 / MILESTONES')), h(ActionLink, { onClick: () => uiStore.openModal({ type: 'milestone', projectId: project.id }) }, T('＋ 添加'))),
             ms.length === 0 ? h(EmptyCopy, null, T('还没有里程碑。')) : h('div', { className: 'pw-milestones' },

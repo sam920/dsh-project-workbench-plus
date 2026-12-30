@@ -10,6 +10,7 @@ Project workbench lives inside DeepSeek Harness: it scans DSH conversations and 
 - **Separate engineering deliverables**: npm packages, GitHub Releases and local release archives are detected from explicit user-visible assistant messages and recorded under **releases**, **publications** and **assets** with provenance (`origin: "auto-capture"`, source conversation/message seq, evidence). Content works stay limited to articles, videos, animations, slides and cards.
 - **Bilingual UI**: all static interface copy and server-supplied catalog labels (project types, stages, platforms, statuses) follow the active DSH locale. Dates use the active locale. No second language package is needed.
 - **npm platform preset** for publication records, plus an optional `settings.autoCapture` (default `true`) for model-free indexing, separate from wrap-up review.
+- **Inline editing**: double-click the project title, summary, current status, original intent, target users, success criteria, design, scope or out-of-scope text in the overview to edit it in place. Enter saves single-line fields, Ctrl/Cmd+Enter or blur saves multiline fields, Esc cancels. The full edit dialog remains available for every field.
 
 ## Compared with upstream 0.2.0
 

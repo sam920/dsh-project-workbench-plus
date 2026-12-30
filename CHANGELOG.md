@@ -8,6 +8,7 @@
 - Bilingual client UI: all static client strings and server catalog labels now follow DSH's active locale (Chinese or English). Added English metadata detail document and `README.en.md`; dates and sorting labels use the active locale.
 - Added optional `settings.autoCapture` (default true) to control model-free automatic indexing independently of wrap-up review.
 - Schema preservation: releases, publications, assets and conversations keep provenance fields (`origin`, `sourceSessionId`, `sourceMessageSeq`, `evidence`, `autoDiscoveryThrough`) so manual and automatic records remain distinguishable.
+- Inline editing: double-click project title, summary, current status, original intent, target users, success criteria, design, scope or out-of-scope in the project overview to edit in place. Enter saves single-line fields, Ctrl/Cmd+Enter or blur saves multiline fields, Esc cancels; the full edit dialog remains available for all fields.
 
 ## 0.3.0 (fork, based on upstream 0.2.0)
 
