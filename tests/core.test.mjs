@@ -172,8 +172,12 @@ test('self-check links related historical conversations and files AI outputs int
   writeFileSync(report, 'dummy')
   const header = { id: 's-vaccine-old', cwd: tmp, createdAt: 1, origin: null }
   const events = [
-    { type: 'user/message', seq: 1, time: 1000, data: { content: [{ type: 'text', text: '用酵母表达鹦鹉圆环病毒、鸽圆环病毒 Cap 蛋白，构建类病毒粒子疫苗' }] } },
-    { type: 'assistant/message', seq: 2, time: 2000, data: { message: { content: [{ type: 'text', text: `已生成并交付：[圆环病毒Cap疫苗_课题论证报告](${report.replace(/\\/g, '/')})` }] } } },
+    { type: 'user/message', seq: 1, time: 1000, data: { content: [{ type: 'text', text: '继续推进手上的任务' }] } },
+    { type: 'assistant/message', seq: 2, time: 1500, data: { message: { content: [{ type: 'text', text: '好的，明白。' }] } } },
+    { type: 'user/message', seq: 3, time: 1800, data: { content: [{ type: 'text', text: '按之前方案：用酵母表达鹦鹉圆环病毒、鸽圆环病毒 Cap 蛋白，构建类病毒粒子疫苗。' }] } },
+    { type: 'assistant/message', seq: 4, time: 2000, data: { message: { content: [{ type: 'text', text: `已生成并交付：[圆环病毒Cap疫苗_课题论证报告](${report.replace(/\\/g, '/')})` }] } } },
+    { type: 'user/message', seq: 5, time: 2100, data: { content: [{ type: 'text', text: '收到' }] } },
+    { type: 'assistant/message', seq: 6, time: 2200, data: { message: { content: [{ type: 'text', text: '好的，已记录。' }] } } },
   ]
   const sessionQuery = {
     async listSessions() { return [{ header, live: false, persisted: true, formatStatus: 'current' }] },
