@@ -9,6 +9,7 @@ import {
   classifyOutput,
   outputTaxonomyFor,
   DEFAULT_OUTPUT_TAXONOMY,
+  matchSessionsToProject,
 } from '../lib/workbench.js'
 import {
   buildOutputVerificationPrompt,
@@ -627,6 +628,206 @@ test('optional model verification classifies pending outputs, caches decisions, 
     assert.equal(classifyCalls, 2)
     await service.runReview({ projectIds: [project.id], useModel: true })
     assert.equal(classifyCalls, 2, 'no pending files means no model calls')
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('project matching uses profile and manual seeds instead of falling back to a generic name', () => {
+  const sessions = {
+    's-cap': {
+      id: 's-cap',
+      title: '酵母表达圆环病毒Cap蛋白结构预测核实',
+      searchTerms: ['圆环病毒', 'cap', '结构预测', 'alphafold', 'boltz', 'symprofold', 'esmfold'],
+      userTerms: ['圆环病毒', 'cap', '结构预测', 'alphafold', 'boltz', '微信文章'],
+    },
+    's-blf': {
+      id: 's-blf',
+      title: '乳铁蛋白 bLF Boltz-2 结构预测',
+      searchTerms: ['乳铁蛋白', 'blf', 'boltz', '结构预测', 'alphafold'],
+      userTerms: ['乳铁蛋白', 'blf', 'boltz', '结构预测'],
+    },
+    's-week': {
+      id: 's-week',
+      title: '人工智能生物领域周报生成',
+      searchTerms: ['人工智能', '生物', '周报'],
+      userTerms: ['人工智能', '生物', '周报'],
+    },
+    's-books': {
+      id: 's-books',
+      title: 'AI辅助生物医学研究新书推荐',
+      searchTerms: ['人工智能', '生物医学', '新书', '推荐'],
+      userTerms: ['人工智能', '生物医学', '新书', '推荐'],
+    },
+    's-wechat': {
+      id: 's-wechat',
+      title: '微信文章经验借鉴分析',
+      searchTerms: ['微信文章', '经验', '借鉴'],
+      userTerms: ['微信文章', '经验'],
+    },
+    's-capacity': {
+      id: 's-capacity',
+      title: '机房容量与电容负载评估',
+      searchTerms: ['cap', '容量', '电容', '负载'],
+      userTerms: ['cap', '容量'],
+    },
+  }
+  const generic = {
+    name: '人工智能在蛋白质预测领域的应用',
+    summary: '',
+    tags: [],
+    intent: {},
+    plan: {},
+    conversations: [],
+  }
+  assert.deepEqual(matchSessionsToProject(generic, sessions, new Set()), [], 'name-only generic projects must not auto-link')
+  const profiled = {
+    ...generic,
+    summary: '用 AlphaFold、Boltz-2 等软件预测圆环病毒 Cap 蛋白与乳铁蛋白结构',
+    tags: ['Cap', '结构预测', 'AlphaFold', 'Boltz-2', '乳铁蛋白'],
+  }
+  const matched = matchSessionsToProject(profiled, sessions, new Set())
+  assert.ok(matched.includes('s-cap'))
+  assert.ok(matched.includes('s-blf'))
+  assert.ok(!matched.includes('s-week'))
+  assert.ok(!matched.includes('s-books'))
+  assert.ok(!matched.includes('s-wechat'))
+  assert.ok(!matched.includes('s-capacity'), 'a single ambiguous 3-letter tag hit must not be enough')
+
+  const withSeed = {
+    ...profiled,
+    conversations: [{ sessionId: 's-cap', title: '酵母表达圆环病毒Cap蛋白结构预测核实', label: '手动关联', historical: true }],
+  }
+  const seededByTags = matchSessionsToProject(withSeed, sessions, new Set(['s-cap']))
+  assert.ok(seededByTags.includes('s-blf'))
+  assert.ok(!seededByTags.includes('s-week'))
+  assert.ok(!seededByTags.includes('s-books'))
+  assert.ok(!seededByTags.includes('s-wechat'), 'seed workflow words must not bypass the tag gate')
+
+  sessions['s-seed'] = {
+    id: 's-seed',
+    title: '酵母表达圆环病毒Cap蛋白结构预测核实',
+    searchTerms: ['圆环病毒', 'cap', '结构预测', 'alphafold', 'boltz'],
+    userTerms: ['圆环病毒', 'cap', '结构预测', 'alphafold', 'boltz'],
+  }
+  sessions['s-cap-2'] = {
+    id: 's-cap-2',
+    title: '圆环病毒 Cap 结构预测图件整理',
+    searchTerms: ['圆环病毒', 'cap', '结构预测', '结构图', '图件'],
+    userTerms: ['圆环病毒', 'cap', '结构预测', '结构图'],
+  }
+  const seeded = {
+    name: '新项目',
+    summary: '',
+    tags: [],
+    intent: {},
+    plan: {},
+    conversations: [{ sessionId: 's-seed', title: '酵母表达圆环病毒Cap蛋白结构预测核实', label: '手动关联', historical: true }],
+  }
+  const seedMatches = matchSessionsToProject(seeded, sessions, new Set(['s-seed']))
+  assert.ok(seedMatches.includes('s-cap-2'))
+  assert.ok(!seedMatches.includes('s-week'))
+})
+
+test('a manually linked historical conversation is scanned in full and imports outputs without an anchor filename', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-manual-link-'))
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const report = path.join(tmp, 'result_T1.csv')
+  writeFileSync(report, 'dummy')
+  const header = { id: 's-manual', cwd: tmp, createdAt: 1, origin: null }
+  const events = [
+    { type: 'user/message', seq: 1, time: 1000, data: { content: [{ type: 'text', text: '继续推进手上的任务' }] } },
+    { type: 'assistant/message', seq: 2, time: 1500, data: { message: { content: [{ type: 'text', text: `已交付：[result_T1.csv](${report.replace(/\\/g, '/')})` }] } } },
+  ]
+  const sessionQuery = {
+    async listSessions() { return [{ header, live: false, persisted: true, formatStatus: 'current' }] },
+    async observeSession() { return { header, events: [...events], revision: 'rev-1', [Symbol.dispose]() {} } },
+  }
+  const sessionPersistence = { async list() { return [{ header, revision: 'rev-1', eventCount: events.length }] } }
+  const service = new WorkbenchService({ store, sessionQuery, sessionPersistence })
+  try {
+    const project = await service.createProject({ name: '人工智能在蛋白质预测领域的应用', summary: '蛋白质结构预测项目', type: 'research' })
+    await service.scan({ force: false })
+    await service.updateProject(project.id, {
+      conversations: [{
+        sessionId: 's-manual',
+        title: '某预测对话',
+        role: 'main',
+        label: '手动关联',
+        historical: true,
+        addedAt: Date.now(),
+        archived: false,
+      }],
+    })
+    await service.runReview({ projectIds: [project.id], useModel: false })
+    const outputs = JSON.parse(readFileSync(path.join(tmp, 'outputs.v1.json'), 'utf8'))
+    const entry = outputs.projects.find((item) => item.projectId === project.id)
+    assert.ok(entry, 'review should create an auto-generated outputs entry for a manually linked source')
+    assert.ok(entry.stages.flatMap((stage) => stage.links).some((link) => link.endsWith('result_T1.csv')))
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('auto-enrich can link one conversation to two projects while only attaching its best match', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-cross-project-'))
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const header = { id: 's-shared', cwd: tmp, createdAt: 1, origin: null }
+  const events = [
+    { type: 'user/message', seq: 1, time: 1000, data: { content: [{ type: 'text', text: '我们做了圆环病毒 Cap 蛋白结构预测，用了 AlphaFold、Boltz 和 SymProFold。' }] } },
+    { type: 'assistant/message', seq: 2, time: 1500, data: { message: { content: [{ type: 'text', text: '已整理圆环病毒 Cap 结构预测结果与图件。' }] } } },
+  ]
+  const sessionQuery = {
+    async listSessions() { return [{ header, live: false, persisted: true, formatStatus: 'current' }] },
+    async observeSession() { return { header, events: [...events], revision: 'rev-1', [Symbol.dispose]() {} } },
+  }
+  const sessionPersistence = { async list() { return [{ header, revision: 'rev-1', eventCount: events.length }] } }
+  const service = new WorkbenchService({ store, sessionQuery, sessionPersistence })
+  try {
+    const a = await service.createProject({ name: '圆环病毒 Cap 蛋白结构预测', summary: '用 AlphaFold、Boltz、SymProFold 预测圆环病毒 Cap 蛋白结构', type: 'research' })
+    const b = await service.createProject({ name: '人工智能在蛋白质预测领域的应用', summary: 'AI 预测蛋白结构', tags: ['Cap', '结构预测', 'AlphaFold', 'Boltz'], type: 'research' })
+    await service.scan({ force: false })
+    const state = store.state
+    const pa = state.projects.find((item) => item.id === a.id)
+    const pb = state.projects.find((item) => item.id === b.id)
+    assert.ok(pa.conversations.some((conv) => conv.sessionId === 's-shared' && conv.label === '自检自动关联'))
+    assert.ok(pb.conversations.some((conv) => conv.sessionId === 's-shared' && conv.label === '自检自动关联'), 'a session linked elsewhere must remain eligible')
+    assert.equal(pb.conversations.filter((conv) => !String(conv.title || '').startsWith('项目对话 · ')).length, 1)
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('refreshAutoLinks replaces only auto-linked conversations and preserves manual seeds', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-refresh-links-'))
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const service = new WorkbenchService({ store, sessionQuery: { async listSessions() { return [] } } })
+  try {
+    const project = await service.createProject({
+      name: '人工智能在蛋白质预测领域的应用',
+      summary: 'AI 预测蛋白结构',
+      tags: ['Cap', '结构预测', 'AlphaFold', 'Boltz'],
+      type: 'research',
+    })
+    await service.updateProject(project.id, {
+      conversations: [
+        { sessionId: 's-seed', title: '酵母表达圆环病毒Cap蛋白结构预测核实', role: 'main', label: '手动关联', historical: true, addedAt: Date.now(), archived: false },
+        { sessionId: 's-old', title: '人工智能生物领域周报生成', role: 'branch', label: '自检自动关联', historical: true, addedAt: Date.now(), archived: false },
+      ],
+    })
+    await store.mutate((draft) => {
+      draft.sessions['s-seed'] = { id: 's-seed', title: '酵母表达圆环病毒Cap蛋白结构预测核实', searchTerms: ['圆环病毒', 'cap', '结构预测', 'alphafold', 'boltz'], userTerms: ['圆环病毒', 'cap', '结构预测', 'alphafold', 'boltz'] }
+      draft.sessions['s-new'] = { id: 's-new', title: '圆环病毒 Cap 结构预测图件整理', searchTerms: ['圆环病毒', 'cap', '结构预测', 'alphafold', 'boltz', '结构图'], userTerms: ['圆环病毒', 'cap', '结构预测', '结构图'] }
+      draft.sessions['s-old'] = { id: 's-old', title: '人工智能生物领域周报生成', searchTerms: ['人工智能', '生物', '周报'], userTerms: ['人工智能', '生物', '周报'] }
+    })
+    const result = await service.refreshAutoLinks(project.id)
+    assert.equal(result.skipped, false)
+    assert.ok(result.added.some((conv) => conv.sessionId === 's-new'))
+    assert.ok(result.removed.some((conv) => conv.sessionId === 's-old'))
+    const current = store.state.projects.find((item) => item.id === project.id)
+    assert.ok(current.conversations.some((conv) => conv.sessionId === 's-seed' && conv.label === '手动关联'))
+    assert.ok(current.conversations.some((conv) => conv.sessionId === 's-new' && conv.label === '自检自动关联'))
+    assert.ok(!current.conversations.some((conv) => conv.sessionId === 's-old'))
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }

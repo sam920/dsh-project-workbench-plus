@@ -2,7 +2,7 @@
 
 > **代码项目太多，全靠自己记忆会管不过来。**
 >
-> 本包是基于 [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) `0.2.0`（MIT）的独立增强分支，包名改为 `dsh-project-workbench-plus`、版本 `0.3.3`。与原作者无隶属关系；上游版权与许可见 [LICENSE](LICENSE)，修改说明见 [NOTICE.md](NOTICE.md)。English README: [README.en.md](README.en.md)。
+> 本包是基于 [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) `0.2.0`（MIT）的独立增强分支，包名改为 `dsh-project-workbench-plus`、版本 `0.3.4`。与原作者无隶属关系；上游版权与许可见 [LICENSE](LICENSE)，修改说明见 [NOTICE.md](NOTICE.md)。English README: [README.en.md](README.en.md)。
 
 它住在 DeepSeek Harness 里：自检 DSH 对话，把正在推进的项目收成可打开、可接着做的项目档案（初衷、阶段、版本、近况、内容作品、发布记录），并在原版基础上增加了**环节产出、项目脑图、项目专属对话、本地文档直开**。
 
@@ -22,10 +22,10 @@
 
 要求：DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1`（本包在 `0.3.0-rc.5` 上验证）。纯 JavaScript Host + Web Client，外加一个**可选**的 Python 3 导出脚本（没有 Python 时仅「环节产出」为空，其余功能不受影响）。
 
-- npm（推荐）：`dsh plugin add dsh-project-workbench-plus`（刚发布的版本 24 小时内 pnpm 可能默认跳过，可写 `dsh plugin add dsh-project-workbench-plus@0.3.3` 立即安装）。
-- GitHub Release 预构建包（无需 npm）：`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.3/dsh-project-workbench-plus-0.3.3.tgz`
+- npm（推荐）：`dsh plugin add dsh-project-workbench-plus`（刚发布的版本 24 小时内 pnpm 可能默认跳过，可写 `dsh plugin add dsh-project-workbench-plus@0.3.4` 立即安装）。
+- GitHub Release 预构建包（无需 npm）：`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.4/dsh-project-workbench-plus-0.3.4.tgz`
 - GitHub 源码：`dsh plugin add github:sam920/dsh-project-workbench-plus`
-- 本地 tgz：在 DSH 的「插件」页选择构建出的 `dsh-project-workbench-plus-0.3.3.tgz` 安装（desktop profile 由应用管理，请用应用内插件页）。
+- 本地 tgz：在 DSH 的「插件」页选择构建出的 `dsh-project-workbench-plus-0.3.4.tgz` 安装（desktop profile 由应用管理，请用应用内插件页）。
 - 仓库地址：<https://github.com/sam920/dsh-project-workbench-plus>；问题反馈：<https://github.com/sam920/dsh-project-workbench-plus/issues>
 - 安装后重启/刷新 DSH；左侧栏出现「项目工作台」。
 
@@ -90,6 +90,14 @@
 自动分类只把项目名称作为「项目主题词」并从阶段证据中降权（摘要和标签常会直接写出各工作流，不再降权），阶段判断来自阶段名、说明、关键词、示例，以及文件名、路径、来源对话标题和回复上下文；「方案 / 报告 / 模板」等文档形式词也会降权，不能单独决定阶段。不包含任何领域内置词。置信度不足的文件不会硬塞进某个阶段，而是进入「待归类」并显示候选；`classifications` 会通过导出器传给界面。自动条目的产出会在每次 `run_review` 时按新增对话增量补入并重新分类；手工条目不受影响。
 
 **可选 LLM 复核（默认关闭）**：在「提醒设置 → 用当前模型复核『待归类』产出」打开 `settings.classifyOutputsWithModel` 后，`run_review` 只把自动条目里仍处于「待归类」的文件（每项目本轮最多 24 个，按 12 个一批）交给当前 DSH 默认模型。模型会收到项目名称/摘要/标签、完整阶段定义（名称、说明、关键词、示例）、待归类文件名、来源对话标题和回复上下文片段；它必须从封闭阶段表中选一个原样 `name` 或返回 `null`，低置信（`< 0.6`）、不存在的阶段名一律当作 `null`。模型仍不确定的文件留在「待归类」，并作为负结果缓存，不会每次整理都重复调用。复核结果写入 `llmVerification`（键为项目名称/摘要/标签、taxonomy 与文件证据的指纹；这些输入变化会自动重问），可在 `run_review` 用 `classifyWithModel: true/false` 单次覆盖设置（`classifyWithModel: true` 可在 `useModel: false` 时只做分类复核；不显式指定时 `useModel: false` 会跳过模型调用）；想强制重问可删除对应条目的 `llmVerification`。关闭开关后不会产生任何分类模型调用，已接受的模型结果仍按缓存保留。手工整理条目永远不会送模型复核。
+
+**对话自动关联规则**：
+
+- 自动关联只会在项目**还没有历史对话**时尝试一次，且初始最多自动挂载 **1 个**最高分对话；只有项目名称、没有摘要/标签/意图/规划时不会猜测，项目保持空，等待你手动选择种子对话。
+- 匹配依据包括项目名称、摘要、标签、意图/规划和手动关联的种子对话（`label: 手动关联`；种子只使用标题与用户词，不使用助手/工具循环词）。项目有非名称标签时，候选至少命中 2 个不同标签词（标签词不足 2 个时命中 1 个），避免单个歧义词（如 `cap`）或“人工智能”这类泛化词把周报、新书推荐吸进来；无标签但有种子的项目则要求命中一个非项目名称的种子/画像上下文词。
+- 同一个对话可以同时属于多个项目：匹配只排除本项目已关联的对话，不再使用跨项目的全局排除。
+- 手动「关联对话」会写入 `label: 手动关联` 与 `historical: true`；下一次 `run_review` 会从消息 0 全量读取一次，并采集其中所有显式文件链接（不要求文件名重复项目名或标题），之后才按增量整理。
+- `project_workbench` 新增 `refresh_links{projectId}`：按当前画像和种子重算自动关联，只替换 `label: 自检自动关联` 的对话（默认有种子最多 6 个、无种子最多 1 个），保留项目专属对话和手动关联；项目既无画像也无种子时返回 `skipped`，不猜测。新增的自动对话需再运行一次 `run_review` 才会导入近况和产出。
 
 ### 2. 本地文档打开白名单（`allowed-roots.json`）
 

@@ -38,4 +38,4 @@
 
 ## Install and license
 
-This is an independent enhanced fork `dsh-project-workbench-plus@0.3.3` based on `dsh-project-workbench` 0.2.0 (MIT, © 2026 B3DDD; see `LICENSE` and `NOTICE.md`). Install with `dsh plugin add dsh-project-workbench-plus@0.3.3`, from the GitHub release tarball, or from the local `.tgz` through the DSH Plugins page. Repository: https://github.com/sam920/dsh-project-workbench-plus . Compatible with DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1` (verified on `0.3.0-rc.5`).
+This is an independent enhanced fork `dsh-project-workbench-plus@0.3.4` based on `dsh-project-workbench` 0.2.0 (MIT, © 2026 B3DDD; see `LICENSE` and `NOTICE.md`). Install with `dsh plugin add dsh-project-workbench-plus@0.3.4`, from the GitHub release tarball, or from the local `.tgz` through the DSH Plugins page. Repository: https://github.com/sam920/dsh-project-workbench-plus . Compatible with DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1` (verified on `0.3.0-rc.5`).

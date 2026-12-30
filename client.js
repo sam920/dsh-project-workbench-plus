@@ -383,6 +383,12 @@ window.__ModuleLoader__.load({
     "关联对话与分支 / SOURCES": "SOURCES / Linked conversations and branches",
     "一个项目可以拆成多个对话分支。主对话用于识别项目主线，其他分支负责计划、模型选型、数据、测试等专题；归档对话也会保留快照与关联。": "A project can be split into multiple conversation branches. The main conversation identifies the project's main thread, while other branches cover topics such as planning, model selection, data, and testing. Archived conversations also retain snapshots and links.",
     "关联对话": "Link conversation",
+    "重新匹配自动关联": "Re-match auto-links",
+    "按当前项目摘要、标签、规划与手动关联的种子对话，重新计算自动关联；只替换自动关联条目": "Recompute auto-linked conversations from the current summary, tags, plan and manually linked seed conversations; only auto-linked entries are replaced",
+    "正在重算…": "Recomputing…",
+    "项目缺少画像或种子对话，未改动自动关联": "The project has no profile detail or seed conversations; auto-links were left unchanged",
+    "；请再运行一次「整理」以导入新增对话的近况与产出": "; run Review again to import status and outputs from newly linked conversations",
+    "自动关联已重算：新增 {0} 个、移除 {1} 个，保留手动/专属对话 {2} 个{3}": "Auto-links recomputed: {0} added, {1} removed, {2} manual/dedicated kept{3}",
     "还没有关联对话。点击「关联对话」从已自检的 DSH 对话中选择主对话和多个分支。": "No linked conversations yet. Click “Link conversation” to choose a main conversation and multiple branches from scanned DSH conversations.",
     "DSH 侧栏可能已隐藏该对话，工作台保留档案": "The DSH sidebar may have hidden this conversation; the workbench keeps its record",
     "已归档 · 工作台留档": "Archived · Kept in workbench",
@@ -1278,7 +1284,8 @@ window.__ModuleLoader__.load({
   .pw-hm-joint small { font-family:var(--pw-mono); font-size:9px; letter-spacing:.02em; color:var(--pw-muted); line-height:1.4; }
   .pw-hm-sign { color:var(--pw-accent); font-weight:700; }
   .pw-hm-leaf { display:flex; flex-direction:column; gap:2px; width:236px; padding:6px 10px; background:var(--pw-paper); border:1px solid var(--pw-line); color:var(--pw-ink); text-decoration:none; }
-  a.pw-hm-leaf:hover { border-color:var(--pw-accent); background:var(--pw-soft-accent); }
+  a.pw-hm-leaf:hover, button.pw-hm-leaf:hover { border-color:var(--pw-accent); background:var(--pw-soft-accent); }
+  button.pw-hm-leaf { font:inherit; text-align:left; cursor:pointer; }
     .pw-hm-leaf.is-dead { opacity:.65; }
     .pw-hm-leaf.is-static { background:var(--pw-surface); border-style:dashed; }
   .pw-hm-leaf-title { font-size:11.5px; font-weight:550; line-height:1.4; word-break:break-word; }
@@ -2383,13 +2390,14 @@ window.__ModuleLoader__.load({
         title: c.title || c.sessionId || T('未命名对话'),
         meta: `${c.role === 'main' ? T('主对话') : T('分支')}${c.label ? ' · ' + c.label : ''}${c.archived ? T(' · 已归档') : ''}`,
         tooltip: c.sessionId || '',
+        sessionId: c.sessionId || '',
       }))
       add({ key: 'conv', title: T('对话分支'), tone: 'conv', sub: T`${convs.length} 个对话`, items: convs, collapsedByDefault: convs.length > 8 })
 
       return branches
     }
 
-    function MapTab({ project, state }) {
+    function MapTab({ project, state, ctx }) {
       const hub = hubProjectFor(state, project)
       const [collapsed, setCollapsed] = useState(null)
       const branches = buildMindmapBranches(project, hub, state)
@@ -2431,9 +2439,11 @@ window.__ModuleLoader__.load({
                   const inner = [h('b', { key: 't', className: 'pw-hm-leaf-title' }, it.title)]
                   if (it.meta) inner.push(h('small', { key: 'm' }, it.meta))
                   if (it.unread > 0) inner.push(h('span', { key: 'u', className: 'pw-hm-update' }, T`${it.unread} 条更新`))
-                  return h('div', { key: ii, className: 'pw-hm-limb' }, (it.path || it.url)
-                    ? h('a', { className: 'pw-hm-leaf', ...(it.path ? docPathProps(it.path) : docAnchorProps(it.url)), title: it.tooltip || it.title }, inner)
-                    : h('span', { className: 'pw-hm-leaf ' + (it.dead ? 'is-dead' : 'is-static'), title: it.tooltip || it.title }, inner))
+                  return h('div', { key: ii, className: 'pw-hm-limb' }, it.sessionId
+                    ? h('button', { type: 'button', className: 'pw-hm-leaf is-session', onClick: () => canOpenSession(ctx, it.sessionId), title: it.tooltip || it.title }, inner)
+                    : (it.path || it.url)
+                      ? h('a', { className: 'pw-hm-leaf', ...(it.path ? docPathProps(it.path) : docAnchorProps(it.url)), title: it.tooltip || it.title }, inner)
+                      : h('span', { className: 'pw-hm-leaf ' + (it.dead ? 'is-dead' : 'is-static'), title: it.tooltip || it.title }, inner))
                 })))
             })))))
     }
@@ -2674,7 +2684,7 @@ window.__ModuleLoader__.load({
           updateBusy && h('div', { className: 'pw-busy', role: 'status' }, h('span', { className: 'pw-spinner', 'aria-hidden': 'true' }), T('正在读取关联对话并整理项目近况…你可以继续浏览，但暂时不要重复提交。')),
           activeTab === 'overview' && h(OverviewTab, { project, state, catalog }),
           activeTab === 'hub' && h(HubTab, { project, state }),
-          activeTab === 'map' && h(MapTab, { project, state }),
+          activeTab === 'map' && h(MapTab, { project, state, ctx }),
           activeTab === 'versions' && h(VersionsTab, { project, state, catalog }),
           activeTab === 'publishing' && h(PublishingTab, { project, state, catalog, ctx }),
           activeTab === 'conversations' && h(ConversationsTab, { project, state, catalog, ctx }))))
@@ -2817,7 +2827,7 @@ window.__ModuleLoader__.load({
           safeArray(project.journal).length === 0 ? h(EmptyCopy, null, T('还没有近况记录。登记、手动整理、收工整理和内容作品归档都会留下时间线。'))
             : h('div', { className: 'pw-journal' }, safeArray(project.journal).slice(0, 8).map(item => h('div', { key: item.id, className: 'pw-journal-item' },
               h('div', { className: 'pw-journal-meta' }, h('div', null, formatTime(item.at, 'full')), h('div', null, JOURNAL_SOURCE()[item.source] || item.source || T('记录'))),
-              h('div', null,
+              h('div', { onClick: () => canOpenSession(ctx, conv.sessionId), style: { cursor: 'pointer' }, title: T('在 DSH 中打开该对话') },
                 h('div', { className: 'pw-journal-summary' }, item.summary || T('更新了项目档案。')),
                 safeArray(item.details).length > 0 && h('ul', { className: 'pw-list is-plain pw-journal-details' }, item.details.map((d, i) => h('li', { key: i }, d)))))))))
     }
@@ -2985,7 +2995,26 @@ window.__ModuleLoader__.load({
       const linked = safeArray(project.conversations)
       const assets = safeArray(project.assets)
       const updateBusy = uiStore.state.reviewBusy || state.review.running
+      const [refreshingLinks, setRefreshingLinks] = useState(false)
       function sessionMeta(sessionId) { return safeArray(state.sessions).find(item => item.id === sessionId) }
+      async function refreshLinks() {
+        if (refreshingLinks) return
+        setRefreshingLinks(true)
+        try {
+          const data = await post(`/projects/${project.id}/refresh-links`, {})
+          if (data.skipped) {
+            uiStore.notify(String(data.reason || T('项目缺少画像或种子对话，未改动自动关联')), 'info')
+          } else {
+            const added = safeArray(data.added).length
+            const removed = safeArray(data.removed).length
+            const kept = safeArray(data.manualOrDedicated).length
+            const tail = added ? T('；请再运行一次「整理」以导入新增对话的近况与产出') : ''
+            uiStore.notify(T`自动关联已重算：新增 ${added} 个、移除 ${removed} 个，保留手动/专属对话 ${kept} 个${tail}`, 'success')
+          }
+          store.refresh()
+        } catch (error) { uiStore.notify(String(error?.message || error), 'error') }
+        setRefreshingLinks(false)
+      }
       async function setMain(conv) {
         const next = linked.map(item => ({ ...item, role: item.sessionId === conv.sessionId ? 'main' : 'branch' }))
         await savePatch(project.id, { conversations: next }, T`已将「${clip(conv.title, 28)}」设为主对话`)
@@ -3003,7 +3032,9 @@ window.__ModuleLoader__.load({
           h('div', null,
             h('h3', null, T('关联对话与分支 / SOURCES')),
             h('p', null, T('一个项目可以拆成多个对话分支。主对话用于识别项目主线，其他分支负责计划、模型选型、数据、测试等专题；归档对话也会保留快照与关联。'))),
-          h('button', { type: 'button', className: 'pw-btn pw-btn--primary', onClick: () => uiStore.openModal({ type: 'addSessions', projectId: project.id }) }, h(Icon, { name: 'plus', size: 14 }), T('关联对话'))),
+          h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
+            h('button', { type: 'button', className: 'pw-btn', disabled: refreshingLinks, onClick: refreshLinks, title: T('按当前项目摘要、标签、规划与手动关联的种子对话，重新计算自动关联；只替换自动关联条目') }, h(Icon, { name: 'scan', size: 14 }), refreshingLinks ? T('正在重算…') : T('重新匹配自动关联')),
+            h('button', { type: 'button', className: 'pw-btn pw-btn--primary', onClick: () => uiStore.openModal({ type: 'addSessions', projectId: project.id }) }, h(Icon, { name: 'plus', size: 14 }), T('关联对话')))),
         linked.length === 0
           ? h('div', { className: 'pw-card' }, h(EmptyCopy, null, T('还没有关联对话。点击「关联对话」从已自检的 DSH 对话中选择主对话和多个分支。')))
           : linked.map(conv => {
@@ -3011,7 +3042,7 @@ window.__ModuleLoader__.load({
             const isArchived = Boolean(conv.archived || meta?.archived)
             const title = meta?.title || conv.title || T('未命名对话')
             return h('div', { key: conv.sessionId, className: 'pw-session-row' },
-              h('div', null,
+              h('div', { onClick: () => canOpenSession(ctx, conv.sessionId), style: { cursor: 'pointer' }, title: T('在 DSH 中打开该对话') },
                 h('div', { className: 'pw-session-title' },
                   h(Chip, { tone: conv.role === 'main' ? 'accent' : 'muted' }, conv.role === 'main' ? T('主对话') : T('分支')),
                   h('span', null, title),
@@ -3489,7 +3520,7 @@ window.__ModuleLoader__.load({
         const byId = new Map(safeArray(state.sessions).map(item => [item.id, item]))
         const added = [...selected].map(id => {
           const s = byId.get(id)
-          return { sessionId: id, title: s?.title || T('未命名对话'), role: 'branch', addedAt: Date.now(), archived: Boolean(s?.archived) }
+          return { sessionId: id, title: s?.title || T('未命名对话'), role: 'branch', label: '手动关联', historical: true, addedAt: Date.now(), archived: Boolean(s?.archived) }
         })
         const ok = await savePatch(project.id, { conversations: [...safeArray(project.conversations), ...added] }, T`已关联 ${added.length} 个对话`)
         setBusy(false)
