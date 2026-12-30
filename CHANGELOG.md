@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.5
 
 - Deliverable detection: negation and mixed-version sentences no longer turn "not yet published" or a planned `v0.4.0` into a published release; backtick-wrapped npm/GitHub URLs are cleaned instead of losing the version; local release archives after Chinese punctuation (for example `打包完成：dist\demo.tgz`) are recognized while planned packages stay ignored.
 - Auto-discovery safety: automatically discovered content works never rewrite a manually curated work with the same type/title/path, and Windows/forward-slash path variants dedupe together. Relative local archive paths now resolve from the observed session header cwd even when the session cache has not been populated yet.
@@ -10,11 +10,8 @@
 - Version handling: prerelease tags sort below their final release (`v1.0.0-beta < v1.0.0`) and numeric prerelease identifiers compare numerically.
 - Bilingual client: assistant quick prompts now recompute when the DSH locale changes instead of freezing the locale from module load.
 - Inline editing: a ref guard prevents duplicate async saves if blur/keydown race; failures still leave the draft open for retry and do not write the project.
-- Docs: npm install notes now state that npm latest is `0.3.2` while `0.3.4` is distributed via GitHub Release (until npm publishing catches up).
+- Docs: npm install notes now state that npm latest is `0.3.2` and the latest published GitHub Release is `0.3.4` while the `0.3.5` source version remains unreleased.
 - Tests: 29 total, adding negation/wrapper/local-path detector cases, relative-cwd capture, manual content-work protection, empty-review undo, provenance normalization, gateway ToolRunContext propagation, semver ordering, autoUpdate-off background linking, catalog translation coverage, locale-reactive presets and client module loading.
-
-## 0.3.5
-
 - Mind map "对话分支" now excludes blank project-dedicated chats (label `项目专属对话` with zero messages). Those entries opened an empty page that looked like a new conversation; clicking any remaining conversation node opens an actual conversation. Project-dedicated chats that already contain messages stay visible.
 - Fixed a regression where the journal entries in the project overview had been given a conversation-open click handler by mistake.
 

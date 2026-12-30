@@ -22,10 +22,10 @@
 
 要求：DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1`（本包在 `0.3.0-rc.5` 上验证）。纯 JavaScript Host + Web Client，外加一个**可选**的 Python 3 导出脚本（没有 Python 时仅「环节产出」为空，其余功能不受影响）。
 
-- npm：`dsh plugin add dsh-project-workbench-plus`（**注意**：截至 2026-12-30，npm 上最新版本为 `0.3.2`；`0.3.5` 目前仅通过 GitHub Release 分发。希望在 npm 上安装 0.3.5 时请先等 npm 发布，或使用下面的 GitHub Release 预构建包 / 源码安装）。
-- GitHub Release 预构建包（无需 npm）：`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.5/dsh-project-workbench-plus-0.3.5.tgz`
-- GitHub 源码：`dsh plugin add github:sam920/dsh-project-workbench-plus`
-- 本地 tgz：在 DSH 的「插件」页选择构建出的 `dsh-project-workbench-plus-0.3.5.tgz` 安装（desktop profile 由应用管理，请用应用内插件页）。
+- npm：`dsh plugin add dsh-project-workbench-plus`（**注意**：截至 2026-12-30，npm 上最新版本为 `0.3.2`，最新 GitHub Release 为 `0.3.4`；当前源码版本 `0.3.5` 尚未发布到 npm 或 GitHub Release，安装 0.3.5 前请先等发布或使用本地构建的 tgz）。
+- GitHub Release 预构建包（最新已发布 0.3.4，无需 npm）：`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.4/dsh-project-workbench-plus-0.3.4.tgz`
+- GitHub 源码：`dsh plugin add github:sam920/dsh-project-workbench-plus`（main 为 0.3.5 开发源码）
+- 本地 tgz：在 DSH 的「插件」页选择 `dsh-project-workbench-plus-0.3.4.tgz`（或本地构建的 0.3.5 tgz）安装（desktop profile 由应用管理，请用应用内插件页）。
 - 仓库地址：<https://github.com/sam920/dsh-project-workbench-plus>；问题反馈：<https://github.com/sam920/dsh-project-workbench-plus/issues>
 - 安装后重启/刷新 DSH；左侧栏出现「项目工作台」。
 

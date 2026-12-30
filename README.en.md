@@ -26,9 +26,9 @@ Project workbench lives inside DeepSeek Harness: it scans DSH conversations and 
 
 Requires DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1` (verified on `0.3.0-rc.5`). Pure JavaScript Host + Web Client, plus an optional Python 3 exporter for stage outputs.
 
-- npm: `dsh plugin add dsh-project-workbench-plus` (**note:** as of 2026-12-30 the latest version on npm is `0.3.2`; `0.3.5` is currently distributed through GitHub Releases only. Until 0.3.5 is published to npm, use the GitHub Release tarball or GitHub source options below for 0.3.5).
-- GitHub Release tarball: `dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.5/dsh-project-workbench-plus-0.3.5.tgz`
-- GitHub source: `dsh plugin add github:sam920/dsh-project-workbench-plus`
+- npm: `dsh plugin add dsh-project-workbench-plus` (**note:** as of 2026-12-30 the latest version on npm is `0.3.2` and the latest published GitHub Release is `0.3.4`; the `0.3.5` source version is not released yet, so wait for publication or use a locally built tgz before installing 0.3.5).
+- GitHub Release tarball (latest published 0.3.4): `dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.4/dsh-project-workbench-plus-0.3.4.tgz`
+- GitHub source: `dsh plugin add github:sam920/dsh-project-workbench-plus` (main is the unreleased 0.3.5 source)
 - Repository: https://github.com/sam920/dsh-project-workbench-plus
 
 Do not enable this package together with upstream `dsh-project-workbench`: both register the same sidebar/tool/storage concepts and will conflict.
