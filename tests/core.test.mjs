@@ -1075,3 +1075,32 @@ test('short distinctive project names auto-link while generic long names stay em
   const genericMatches = matchSessionsToProject({ name: '人工智能在蛋白质预测领域的应用', summary: '', tags: [], conversations: [] }, sessions, new Set())
   assert.deepEqual(genericMatches, [])
 })
+
+test('auto-discovery imports files whose names match the project name or tags', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-autofiles-'))
+  const scanRoot = path.join(tmp, 'exports')
+  mkdirSync(scanRoot, { recursive: true })
+  writeFileSync(path.join(scanRoot, '乳铁蛋白表达方案.md'), '# plan')
+  writeFileSync(path.join(scanRoot, '乳铁蛋白成本表.csv'), 'a,b\n1,2')
+  writeFileSync(path.join(scanRoot, '无关项目文档.md'), '# other')
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const sessionQuery = { async listSessions() { return [] } }
+  const service = new WorkbenchService({ store, sessionQuery })
+  const previous = process.env.WORKBENCH_SCAN_DIRS
+  process.env.WORKBENCH_SCAN_DIRS = scanRoot
+  try {
+    const project = await service.createProject({ name: '乳铁蛋白', type: 'research' })
+    await service.scan({ force: false })
+    const outputs = JSON.parse(readFileSync(path.join(tmp, 'outputs.v1.json'), 'utf8'))
+    const entry = outputs.projects.find((item) => item.projectId === project.id)
+    assert.ok(entry, 'an auto outputs entry should be created')
+    const links = entry.stages.flatMap((stage) => stage.links).map((p) => path.basename(p))
+    assert.ok(links.includes('乳铁蛋白表达方案.md'))
+    assert.ok(links.includes('乳铁蛋白成本表.csv'))
+    assert.ok(!links.includes('无关项目文档.md'))
+  } finally {
+    if (previous === undefined) delete process.env.WORKBENCH_SCAN_DIRS
+    else process.env.WORKBENCH_SCAN_DIRS = previous
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
