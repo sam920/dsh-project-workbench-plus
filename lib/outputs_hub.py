@@ -364,6 +364,25 @@ def pending_item(entry):
 
 def snapshot_project(entry):
     stages = []
+    raw_classifications = entry.get("classifications")
+    classifications = raw_classifications if isinstance(raw_classifications, dict) else {}
+
+    def classification_for(files):
+        for f in files:
+            raw_path = str(f.get("path", "") or "")
+            for key in (raw_path, raw_path.replace("\\", "/").lower()):
+                meta = classifications.get(key)
+                if isinstance(meta, dict):
+                    return {
+                        "stage": meta.get("stage", "") or "",
+                        "confidence": meta.get("confidence", 0) or 0,
+                        "artifactKind": meta.get("artifactKind", "") or "",
+                        "status": meta.get("status", "") or "",
+                        "source": meta.get("source", "") or "",
+                        "candidates": meta.get("candidates", []) or [],
+                    }
+        return None
+
     for st in entry.get("stages", []) or []:
         if not isinstance(st, dict):
             continue
@@ -395,6 +414,7 @@ def snapshot_project(entry):
                 "highest": it.get("highest", "") or "",
                 "warnings": it.get("warnings", []) or [],
                 "files": files,
+                "classification": classification_for(files),
             })
         stages.append({
             "name": st.get("name", ""),

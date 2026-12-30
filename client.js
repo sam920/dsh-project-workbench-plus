@@ -154,6 +154,7 @@ window.__ModuleLoader__.load({
     "{0} 个文件": "{0} files",
     "关联失效": "Link broken",
     "不可打开": "Cannot open",
+    "建议：{0}（{1}%）": "Suggested: {0} ({1}%)",
     "自动发现但尚未归入环节": "Auto-discovered but not yet filed under a stage",
     "原件缺失 / 关联失效": "Original missing / link broken",
     "文档": "Document",
@@ -2173,7 +2174,10 @@ window.__ModuleLoader__.load({
                           h('span', { className: 'pw-hub-ftype' }, main.type),
                           main.version ? h('span', null, T`最新 V${main.version}`) : null,
                           main.date ? h('span', null, main.date) : null,
-                          shown.length > 1 ? h('span', null, T`${shown.length} 个文件`) : null
+                          shown.length > 1 ? h('span', null, T`${shown.length} 个文件`) : null,
+                          it.classification && !it.classification.stage && safeArray(it.classification.candidates).length > 0
+                            ? h('span', null, T('建议：{0}（{1}%）', it.classification.candidates[0].name, Math.round(Number(it.classification.candidates[0].confidence || 0) * 100)))
+                            : null
                         ) : h('span', null, T('关联失效')))),
                     main && (main.path || main.url)
                       ? h('a', { className: 'pw-hub-open', ...(main.path ? docPathProps(main.path) : docAnchorProps(main.url)), title: main.name }, T('打开 '), main.type, h(Icon, { name: 'external', size: 12 }))
@@ -2258,7 +2262,11 @@ window.__ModuleLoader__.load({
               items.push({ title: it.name, meta: T('原件缺失 / 关联失效'), dead: true })
               return
             }
-            const meta = `${main.type || mindmapExt(main.name) || T('文档')}${main.version ? T(' · 最新 V') + main.version : ''}${main.date ? ' · ' + main.date : ''}${all.length > 1 ? ' · ' + all.length + T(' 个版本') : ''}`
+            const classification = it.classification || {}
+            const suggestion = !classification.stage && safeArray(classification.candidates).length > 0
+              ? ` · ${T('建议：{0}（{1}%）', classification.candidates[0].name, Math.round(Number(classification.candidates[0].confidence || 0) * 100))}`
+              : ''
+            const meta = `${main.type || mindmapExt(main.name) || T('文档')}${main.version ? T(' · 最新 V') + main.version : ''}${main.date ? ' · ' + main.date : ''}${all.length > 1 ? ' · ' + all.length + T(' 个版本') : ''}${suggestion}`
             const target = main.path ? { path: String(main.path), url: '' } : mindmapOpenTarget(main.url, cwd)
             items.push({ title: it.name, meta, path: target.path, url: target.url, tooltip: main.name || it.name, dead: !target.path && !target.url, unread: Number(it.unread || 0) })
           })

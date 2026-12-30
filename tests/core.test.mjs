@@ -4,7 +4,12 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { WorkbenchStore } from '../lib/store.js'
-import { WorkbenchService } from '../lib/workbench.js'
+import {
+  WorkbenchService,
+  classifyOutput,
+  outputTaxonomyFor,
+  DEFAULT_OUTPUT_TAXONOMY,
+} from '../lib/workbench.js'
 import { detectDeliverablesFromMessages } from '../lib/deliverables.js'
 
 function tempEnv(eventsRef) {
@@ -244,6 +249,172 @@ test('enrichment is domain-agnostic for an unrelated project topic', async () =>
     assert.ok(entry.stages.length >= 1)
     assert.ok(entry.stages.every((stage) => stage.name !== 'AI 产出'))
     assert.ok(entry.stages.some((stage) => stage.links.some((link) => link.endsWith('绿地降温模拟分析报告_V2.md'))))
+    assert.equal(entry.taxonomySource, 'default')
+    assert.equal(entry.taxonomy.length, DEFAULT_OUTPUT_TAXONOMY.length)
+    const linkPath = report.replace(/\\/g, '/').toLowerCase()
+    assert.equal(entry.classifications[linkPath].stage, '执行与产出')
+    assert.equal(entry.classifications[linkPath].artifactKind, '文档')
+    assert.equal(entry.classifications[linkPath].source, 'classifier')
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('output classification separates stage from artifact kind and draft/final status', () => {
+  const taxonomy = { source: 'default', stages: DEFAULT_OUTPUT_TAXONOMY }
+  const plan = classifyOutput({
+    path: 'C:/work/课题论证报告_最终版_V3.pdf',
+    sessionTitle: '立项讨论',
+    context: '已生成并交付：[课题论证报告]',
+  }, taxonomy)
+  assert.equal(plan.stage, '规划与立项')
+  assert.equal(plan.artifactKind, '文档')
+  assert.equal(plan.status, 'final')
+  const review = classifyOutput({ path: 'C:/work/文献综述初稿.docx', sessionTitle: '综述写作', context: '' }, taxonomy)
+  assert.equal(review.stage, '调研与设计')
+  assert.equal(review.status, 'draft')
+  const audit = classifyOutput({ path: 'C:/work/待核项核验报告_V2.md', sessionTitle: '', context: '' }, taxonomy)
+  assert.equal(audit.stage, '验证与评估')
+  const ambiguous = classifyOutput({ path: 'C:/work/会议纪要_20261224.docx', sessionTitle: '课题组周会', context: '' }, taxonomy)
+  assert.equal(ambiguous.stage, null)
+  assert.equal(ambiguous.artifactKind, '文档')
+})
+
+test('configured taxonomy replaces generated stages and can be matched by descriptions and keywords', () => {
+  const configured = outputTaxonomyFor({}, {
+    taxonomySource: 'configured',
+    taxonomy: [
+      { name: '流行病学与代表株筛选', keywords: '流行病 代表株 单倍型' },
+      { name: '结构预测与抗原性评估', keywords: '结构 抗原 表位' },
+      { name: '发表与交付', keywords: '发表 投稿', examples: ['审稿回复信'] },
+    ],
+  })
+  assert.equal(configured.source, 'configured')
+  assert.equal(configured.stages.length, 3)
+  const epi = classifyOutput({
+    path: 'C:/work/中国BFDV与PiCV流行株及Cap代表株筛选报告_V1.md',
+    sessionTitle: '代表株筛选',
+    context: '',
+  }, configured)
+  assert.equal(epi.stage, '流行病学与代表株筛选')
+  const structure = classifyOutput({ path: 'C:/work/B4_结构预测复核_V2.md', sessionTitle: '', context: '' }, configured)
+  assert.equal(structure.stage, '结构预测与抗原性评估')
+  const reply = classifyOutput({ path: 'C:/work/审稿回复_v1.docx', sessionTitle: '投稿', context: '' }, configured)
+  assert.equal(reply.stage, '发表与交付')
+})
+
+test('auto output classification queues ambiguous files, applies corrections, and keeps the configured taxonomy', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-taxonomy-'))
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const design = path.join(tmp, '城市噪声治理方案设计_V1.md')
+  const cost = path.join(tmp, '城市噪声治理成本核查报告_V1.md')
+  const minutes = path.join(tmp, '城市噪声治理会议纪要.docx')
+  for (const file of [design, cost, minutes]) writeFileSync(file, 'dummy')
+  const header = { id: 's-noise', cwd: tmp, createdAt: 1, origin: null }
+  const links = [design, cost, minutes].map((file) => `[${path.basename(file)}](${file.replace(/\\/g, '/')})`).join('、')
+  const events = [
+    { type: 'user/message', seq: 1, time: 1000, data: { content: [{ type: 'text', text: '继续推进手上的任务' }] } },
+    { type: 'user/message', seq: 2, time: 1800, data: { content: [{ type: 'text', text: '按之前方案继续城市噪声治理项目，完成监测、降噪设计和成本核查。' }] } },
+    { type: 'assistant/message', seq: 3, time: 2000, data: { message: { content: [{ type: 'text', text: `已生成并交付：${links}` }] } } },
+  ]
+  const sessionQuery = {
+    async listSessions() { return [{ header, live: false, persisted: true, formatStatus: 'current' }] },
+    async observeSession() { return { header, events: [...events], revision: 'rev-1', [Symbol.dispose]() {} } },
+  }
+  const sessionPersistence = { async list() { return [{ header, revision: 'rev-1', eventCount: events.length }] } }
+  const service = new WorkbenchService({ store, sessionQuery, sessionPersistence })
+  try {
+    const project = await service.createProject({ name: '城市噪声治理项目', summary: '监测城市噪声并制定降噪方案', type: 'research' })
+    writeFileSync(path.join(tmp, 'outputs.v1.json'), JSON.stringify({
+      version: 1,
+      projects: [{
+        projectId: project.id,
+        code: project.code,
+        name: project.name,
+        autoGenerated: true,
+        taxonomySource: 'configured',
+        taxonomy: [
+          { name: '噪声监测与方案设计', keywords: '监测 噪声 方案 设计' },
+          { name: '成本与效果核查', keywords: '成本 核查 效果 评估' },
+          { name: '交付发布', keywords: '交付 发布' },
+        ],
+        corrections: { '城市噪声治理方案设计': '交付发布' },
+      }],
+    }, null, 2))
+    await service.scan({ force: false })
+    const outputs = JSON.parse(readFileSync(path.join(tmp, 'outputs.v1.json'), 'utf8'))
+    const entry = outputs.projects.find((item) => item.projectId === project.id)
+    assert.equal(entry.taxonomySource, 'configured')
+    assert.deepEqual(entry.taxonomy.map((stage) => stage.name), ['噪声监测与方案设计', '成本与效果核查', '交付发布'])
+    const stageOf = (suffix) => entry.stages.find((stage) => stage.links.some((link) => link.endsWith(suffix)))
+    assert.equal(stageOf('城市噪声治理方案设计_V1.md').name, '交付发布', 'a correction must override the classifier')
+    assert.equal(stageOf('城市噪声治理成本核查报告_V1.md').name, '成本与效果核查')
+    assert.equal(stageOf('城市噪声治理会议纪要.docx').name, '待归类')
+    const key = (file) => file.replace(/\\/g, '/').toLowerCase()
+    assert.equal(entry.classifications[key(design)].source, 'correction')
+    assert.equal(entry.classifications[key(design)].confidence, 1)
+    assert.equal(entry.classifications[key(minutes)].stage, null)
+    assert.ok(entry.stages.every((stage) => stage.name !== 'AI 产出'))
+
+    const changed = await service.setOutputTaxonomy(project.id, [
+      { name: '环境监测', keywords: '监测' },
+      { name: '降噪设计', keywords: '设计 方案' },
+      { name: '成本核算', keywords: '成本' },
+      { name: '发布', keywords: '交付 发布' },
+    ])
+    assert.equal(changed.reclassified, true)
+    const after = JSON.parse(readFileSync(path.join(tmp, 'outputs.v1.json'), 'utf8')).projects.find((item) => item.projectId === project.id)
+    assert.equal(after.taxonomySource, 'configured')
+    assert.deepEqual(after.taxonomy.map((stage) => stage.name), ['环境监测', '降噪设计', '成本核算', '发布'])
+    const stageAfter = (suffix) => after.stages.find((stage) => stage.links.some((link) => link.endsWith(suffix)))
+    assert.equal(stageAfter('城市噪声治理成本核查报告_V1.md').name, '成本核算')
+    assert.equal(stageAfter('城市噪声治理方案设计_V1.md').name, '降噪设计', 'a correction naming a removed stage falls back to the classifier')
+    assert.equal(stageAfter('城市噪声治理会议纪要.docx').name, '待归类')
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('review appends newly delivered outputs to an auto entry and classifies them', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-incremental-outputs-'))
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const first = path.join(tmp, '城市绿地降温效应研究报告_V1.md')
+  const second = path.join(tmp, '城市绿地养护手册_V1.md')
+  for (const file of [first, second]) writeFileSync(file, 'dummy')
+  let clock = 10000
+  const header = { id: 's-green-2', cwd: tmp, createdAt: 1, origin: null }
+  const events = [
+    { type: 'user/message', seq: 1, time: 1000, data: { content: [{ type: 'text', text: '继续推进手上的任务' }] } },
+    { type: 'user/message', seq: 2, time: 1500, data: { content: [{ type: 'text', text: '继续城市绿地降温效应研究，完成情景模拟。' }] } },
+    { type: 'assistant/message', seq: 3, time: 2000, data: { message: { content: [{ type: 'text', text: `已生成并交付：[城市绿地降温效应研究报告](${first.replace(/\\/g, '/')})` }] } } },
+  ]
+  const sessionQuery = {
+    async listSessions() { return [{ header, live: false, persisted: true, formatStatus: 'current' }] },
+    async observeSession() { return { header, events: [...events], revision: `rev-${events.length}`, [Symbol.dispose]() {} } },
+  }
+  const sessionPersistence = { async list() { return [{ header, revision: `rev-${events.length}`, eventCount: events.length }] } }
+  const service = new WorkbenchService({ store, sessionQuery, sessionPersistence, now: () => clock })
+  try {
+    const project = await service.createProject({ name: '城市绿地降温效应研究', summary: '评估城市绿地布局对地表温度的降温效应', type: 'research' })
+    await service.scan({ force: false })
+    let entry = JSON.parse(readFileSync(path.join(tmp, 'outputs.v1.json'), 'utf8')).projects.find((item) => item.projectId === project.id)
+    assert.ok(entry.stages.flatMap((stage) => stage.links).some((link) => link.endsWith('城市绿地降温效应研究报告_V1.md')))
+
+    events.push({
+      type: 'assistant/message',
+      seq: 4,
+      time: 11000,
+      data: { message: { content: [{ type: 'text', text: `已生成并交付：[城市绿地养护手册](${second.replace(/\\/g, '/')})` }] } },
+    })
+    clock = 12000
+    await service.runReview({ projectIds: [project.id], useModel: false })
+    entry = JSON.parse(readFileSync(path.join(tmp, 'outputs.v1.json'), 'utf8')).projects.find((item) => item.projectId === project.id)
+    const links = entry.stages.flatMap((stage) => stage.links)
+    assert.ok(links.some((link) => link.endsWith('城市绿地降温效应研究报告_V1.md')), 'existing outputs stay')
+    assert.ok(links.some((link) => link.endsWith('城市绿地养护手册_V1.md')), 'new outputs are appended by review')
+    const key = second.replace(/\\/g, '/').toLowerCase()
+    assert.ok(entry.sources[key] && entry.sources[key].context.length > 0)
+    assert.ok(entry.classifications[key])
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
