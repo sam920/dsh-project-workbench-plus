@@ -652,7 +652,7 @@ window.__ModuleLoader__.load({
     "MANUAL / 手动整理": "MANUAL / Manual review",
     "已整理 {0} 个项目近况": "Updated Status for {0} projects",
     "这次没有可整理的项目": "No projects to review this time",
-    "本次使用本地摘录模式；没有调用模型。": "This run used local excerpt mode; no model was called.",
+    "本次摘要使用本地摘录模式；没有用模型生成摘要。": "This run used local excerpt mode for summaries; no model was used for the summary.",
     "本次使用当前 DSH 默认模型完成摘要与更新。": "This run used the current DSH default model for summaries and updates.",
     "详见每个项目的说明。": "See each project's notes for details.",
     "提醒 / WARNINGS": "Reminders / WARNINGS",
@@ -780,6 +780,8 @@ window.__ModuleLoader__.load({
     "新增 {0} 条资料素材": "Added {0} asset(s)",
     "没有发现新的内容作品或发布线索": "No new content works or release clues found",
     "项目工作台已自动归档交付物，仍可手动调整；此开关只影响无需模型的确定性索引，不改变收工整理。": "Project workbench automatically archives deliverables, and you can still edit them manually. This switch only controls model-free deterministic indexing, not wrap-up review.",
+    "用当前模型复核「待归类」产出": "Use the current model to review unfiled outputs",
+    "只对自动条目中置信不足的产出调用当前 DSH 默认模型；模型仍不确定的留在「待归类」。关闭时完全按本地规则分类，不产生模型调用；开启后在下次整理时生效。": "Only outputs in auto-generated entries that did not clear the local confidence bar are sent to the current DSH default model; items the model is still unsure about stay in Needs classification. When off, classification is fully local with no model call; when on, it runs at the next review.",
     "归纳在 DSH 对话里产出的博文、视频、动画、幻灯片与卡片，并按版本记录。Grok Bot 或其他工具的作品可手动登记，工作台不猜测外部结果。Codes, npm packages, releases and docs are recorded under Releases, Publications and Assets.": "Summarizes articles, videos, animations, slides and cards delivered in DSH conversations, with version history. Works from Grok Bot or other tools can be registered manually. Code repositories, npm packages, releases and docs are tracked under Releases, Publications and Assets.",
     "归纳在 DSH 对话里产出的博文、视频、动画、幻灯片与卡片，并按版本记录。Grok Bot 或其他工具的作品可手动登记，工作台不猜测外部结果。 Codes, npm packages, releases and docs are recorded under Releases, Publications and Assets.": "Summarizes articles, videos, animations, slides and cards delivered in DSH conversations, with version history. Works from Grok Bot or other tools can be registered manually. Code repositories, npm packages, releases and docs are tracked under Releases, Publications and Assets."
 }
@@ -3169,7 +3171,7 @@ window.__ModuleLoader__.load({
           await post('/settings', {
             enabled: form.enabled, reviewEnabled: form.reviewEnabled, reviewTime: form.reviewTime,
             intervalDays: Math.max(1, Math.min(30, Number(form.intervalDays) || 1)),
-            autoScanOnStart: form.autoScanOnStart, promptCandidates: form.promptCandidates, autoCapture: form.autoCapture !== false, timezone: settings.timezone,
+            autoScanOnStart: form.autoScanOnStart, promptCandidates: form.promptCandidates, autoCapture: form.autoCapture !== false, classifyOutputsWithModel: form.classifyOutputsWithModel === true, timezone: settings.timezone,
           })
           setBusy(false); uiStore.closeModal(); store.refresh(); uiStore.notify(T('提醒与自检设置已保存'), 'success')
         } catch (error) { setBusy(false); uiStore.notify(String(error?.message || error), 'error') }
@@ -3179,7 +3181,7 @@ window.__ModuleLoader__.load({
           await post('/settings', {
             enabled: form.enabled, reviewEnabled: true, reviewTime: form.reviewTime,
             intervalDays: Math.max(1, Math.min(30, Number(form.intervalDays) || 1)),
-            autoScanOnStart: form.autoScanOnStart, promptCandidates: form.promptCandidates, autoCapture: form.autoCapture !== false, timezone: settings.timezone,
+            autoScanOnStart: form.autoScanOnStart, promptCandidates: form.promptCandidates, autoCapture: form.autoCapture !== false, classifyOutputsWithModel: form.classifyOutputsWithModel === true, timezone: settings.timezone,
           })
           await scheduleAction('preview')
           uiStore.closeModal()
@@ -3211,6 +3213,9 @@ window.__ModuleLoader__.load({
       h('div', { className: 'pw-review-option' },
         h('div', null, h('b', null, T('自动归档交付物')), h('div', { className: 'pw-muted', style: { fontSize: '11px' } }, T('项目工作台已自动归档交付物，仍可手动调整；此开关只影响无需模型的确定性索引，不改变收工整理。'))),
         h(Switch, { checked: form.autoCapture !== false, label: form.autoCapture !== false ? 'ON' : 'OFF', onChange: value => set('autoCapture', value) })),
+      h('div', { className: 'pw-review-option' },
+        h('div', null, h('b', null, T('用当前模型复核「待归类」产出')), h('div', { className: 'pw-muted', style: { fontSize: '11px' } }, T('只对自动条目中置信不足的产出调用当前 DSH 默认模型；模型仍不确定的留在「待归类」。关闭时完全按本地规则分类，不产生模型调用；开启后在下次整理时生效。'))),
+        h(Switch, { checked: form.classifyOutputsWithModel === true, label: form.classifyOutputsWithModel === true ? 'ON' : 'OFF', onChange: value => set('classifyOutputsWithModel', value) })),
       h('p', { className: 'pw-footnote' }, T('默认每 1 日在 21:30 询问一次。若到点时 DSH 没打开，下次打开会补问；稍后提醒固定延后 1 小时。跳过本轮会按周期排下一次。')))
     }
 
@@ -3719,7 +3724,7 @@ window.__ModuleLoader__.load({
         h('div', null,
           h('p', { className: 'pw-kicker' }, report.trigger === 'scheduled' ? T('SCHEDULED / 收工确认') : T('MANUAL / 手动整理')),
           h('h3', null, items.length ? T`已整理 ${items.length} 个项目近况` : T('这次没有可整理的项目')),
-          h('p', null, report.analysisMode === 'local' ? T('本次使用本地摘录模式；没有调用模型。') : report.analysisMode === 'llm' ? T('本次使用当前 DSH 默认模型完成摘要与更新。') : T('详见每个项目的说明。'))),
+        h('p', null, report.analysisMode === 'local' ? T('本次摘要使用本地摘录模式；没有用模型生成摘要。') : report.analysisMode === 'llm' ? T('本次使用当前 DSH 默认模型完成摘要与更新。') : T('详见每个项目的说明。'))),
         h('span', { className: 'pw-review-count', 'aria-hidden': 'true' }, String(items.length).padStart(2, '0'))),
       report.warnings?.length > 0 && h('div', { className: 'pw-card', style: { background: 'color-mix(in srgb, var(--pw-warning) 10%, var(--pw-paper))', marginBottom: '9px' } },
         h('div', { className: 'pw-card-k' }, T('提醒 / WARNINGS')),

@@ -83,10 +83,13 @@
 - `taxonomySource`：`default`（通用项目生命周期兜底：规划与立项 / 调研与设计 / 执行与产出 / 验证与评估 / 交付与发布 / 复盘与归档）、`project-plan`（由项目 `plan.milestones` 生成）、`configured`（项目自定义）。
 - `taxonomy[]`：`{name, description, keywords, examples}`。可用 `project_workbench` 的 `set_output_taxonomy` action 设置（自动条目立即重新分类），或直接编辑文件后把 `taxonomySource` 设为 `configured`，下一次整理（`run_review`）会重新分类。
 - `corrections`：把某个文件固定到指定阶段，键可以是绝对路径、文件名或版本系列名（去掉 `_V3` 等后缀），值为阶段名；例如 `{"需求说明": "调研与设计"}`。
-- `classifications`：每个文件的分类结果 `{stage, confidence, candidates, artifactKind, status, source}`；`artifactKind`（文档/演示/数据表…）与 `status`（draft/final/revising…）是独立维度，不是阶段。
+- `classifications`：每个文件的分类结果 `{stage, confidence, candidates, artifactKind, status, source, reason?}`；`artifactKind`（文档/演示/数据表…）与 `status`（draft/final/revising…）是独立维度，不是阶段；`source` 为 `correction` / `classifier` / `llm`。
 - `sources`：分类用到的来源对话标题与回复上下文（本机保存），用于在 taxonomy 或 corrections 变化后离线重新分类。
+- `llmVerification` / `llmClassification`：可选的模型复核缓存与最近一次复核记录；只有开启了模型复核才会出现。
 
 自动分类只把项目名称作为「项目主题词」并从阶段证据中降权（摘要和标签常会直接写出各工作流，不再降权），阶段判断来自阶段名、说明、关键词、示例，以及文件名、路径、来源对话标题和回复上下文；「方案 / 报告 / 模板」等文档形式词也会降权，不能单独决定阶段。不包含任何领域内置词。置信度不足的文件不会硬塞进某个阶段，而是进入「待归类」并显示候选；`classifications` 会通过导出器传给界面。自动条目的产出会在每次 `run_review` 时按新增对话增量补入并重新分类；手工条目不受影响。
+
+**可选 LLM 复核（默认关闭）**：在「提醒设置 → 用当前模型复核『待归类』产出」打开 `settings.classifyOutputsWithModel` 后，`run_review` 只把自动条目里仍处于「待归类」的文件（每项目本轮最多 24 个，按 12 个一批）交给当前 DSH 默认模型。模型会收到项目名称/摘要/标签、完整阶段定义（名称、说明、关键词、示例）、待归类文件名、来源对话标题和回复上下文片段；它必须从封闭阶段表中选一个原样 `name` 或返回 `null`，低置信（`< 0.6`）、不存在的阶段名一律当作 `null`。模型仍不确定的文件留在「待归类」，并作为负结果缓存，不会每次整理都重复调用。复核结果写入 `llmVerification`（键为项目名称/摘要/标签、taxonomy 与文件证据的指纹；这些输入变化会自动重问），可在 `run_review` 用 `classifyWithModel: true/false` 单次覆盖设置（`classifyWithModel: true` 可在 `useModel: false` 时只做分类复核；不显式指定时 `useModel: false` 会跳过模型调用）；想强制重问可删除对应条目的 `llmVerification`。关闭开关后不会产生任何分类模型调用，已接受的模型结果仍按缓存保留。手工整理条目永远不会送模型复核。
 
 ### 2. 本地文档打开白名单（`allowed-roots.json`）
 
