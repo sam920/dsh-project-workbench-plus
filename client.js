@@ -25,6 +25,7 @@ window.__ModuleLoader__.load({
     "无法打开文档：{0}": "Unable to open document: {0}",
     "读取工作台失败（{0}）": "Failed to load workbench ({0})",
     "读取工作台超时（9 秒）。请确认本地工作台服务仍在运行，再点「重新读取」。": "Loading the workbench timed out (9 seconds). Make sure the local workbench service is still running, then click \"Reload\".",
+    "读取工作台超时（30 秒）。请确认本地工作台服务仍在运行，再点「重新读取」。": "Loading the workbench timed out (30 seconds). Make sure the local workbench service is still running, then click \"Reload\".",
     "无法连接项目工作台": "Unable to connect to Project workbench",
     "请求失败（{0}）": "Request failed ({0})",
     "自定义渠道": "Custom channel",
@@ -811,7 +812,7 @@ window.__ModuleLoader__.load({
     "扫描完成：检查 {0} 个文件，匹配 {1} 个，新增 {2} 个": "Scan complete: checked {0}, matched {1}, added {2} new",
     "最近扫描 {0} · 检查 {1} 个文件 · 匹配 {2} 个 · 新增 {3} 个": "Last scan {0} · {1} files checked · {2} matched · {3} new",
     " · 已达到单次扫描上限（300 个文件）": " · single-scan limit reached (300 files)",
-    "匹配规则：文件名或子文件夹名包含项目名称/标签时纳入；与项目同名的文件夹内的支持文件全部纳入。跳过隐藏目录、依赖/缓存/版本库和符号链接；单个项目单次最多纳入 300 个文件。": "Matching: a file is included when its name or a subfolder name matches the project name/tags; all supported files inside a project-named folder are included. Hidden folders, dependencies/caches/version-control folders and symlinks are skipped; at most 300 files are added per project per scan.",
+    "匹配规则：优先使用环节产出配置里的 match 规则；没有配置时按项目名称/标签匹配文件名或子目录名，与项目同名的文件夹内支持文件全部纳入。跳过隐藏目录、依赖/缓存/版本库和符号链接；单个项目单次最多纳入 300 个相关文件。": "Matching: the stage-output `match` rule takes priority; without one, a file is included when its name or a subfolder name matches the project name/tags, and all supported files inside a project-named folder are included. Hidden folders, dependencies/caches/version-control folders and symlinks are skipped; at most 300 related files are added per project per scan.",
     "默认搜索文件夹（所有项目）": "Default search folders (all projects)",
     "每行一个绝对路径。这里的文件夹会为所有项目的名称/标签匹配自动扫描；项目专用文件夹请在项目详情的「环节产出」页添加。": "One absolute path per line. These folders are scanned for name/tag matches for every project; add project-specific folders from the Stage outputs tab.",
     "添加失败": "Failed to add",
@@ -1553,7 +1554,7 @@ window.__ModuleLoader__.load({
         if (this.inFlight) return this.inFlight
         this.inFlight = (async () => {
           const controller = new AbortController()
-          const timer = setTimeout(() => controller.abort(), 9000)
+          const timer = setTimeout(() => controller.abort(), 30000)
           try {
             const response = await fetch(`${API}/state`, { credentials: 'same-origin', headers: { accept: 'application/json' }, signal: controller.signal })
             const data = await response.json().catch(() => null)
@@ -1564,7 +1565,7 @@ window.__ModuleLoader__.load({
             this.error = null
           } catch (error) {
             this.error = error?.name === 'AbortError'
-              ? T('读取工作台超时（9 秒）。请确认本地工作台服务仍在运行，再点「重新读取」。')
+              ? T('读取工作台超时（30 秒）。请确认本地工作台服务仍在运行，再点「重新读取」。')
               : String(error?.message || error || T('无法连接项目工作台'))
           } finally {
             clearTimeout(timer)
@@ -2254,7 +2255,7 @@ window.__ModuleLoader__.load({
         last && h('p', { className: 'pw-folder-last' },
           T`最近扫描 ${formatTime(last.at, 'full')} · 检查 ${Number(last.scanned || 0)} 个文件 · 匹配 ${Number(last.matched || 0)} 个 · 新增 ${Number(last.added || 0)} 个`
           + (last.capped ? T(' · 已达到单次扫描上限（300 个文件）') : '')),
-        h('p', { className: 'pw-folder-hint' }, T('匹配规则：文件名或子文件夹名包含项目名称/标签时纳入；与项目同名的文件夹内的支持文件全部纳入。跳过隐藏目录、依赖/缓存/版本库和符号链接；单个项目单次最多纳入 300 个文件。')))
+        h('p', { className: 'pw-folder-hint' }, T('匹配规则：优先使用环节产出配置里的 match 规则；没有配置时按项目名称/标签匹配文件名或子目录名，与项目同名的文件夹内支持文件全部纳入。跳过隐藏目录、依赖/缓存/版本库和符号链接；单个项目单次最多纳入 300 个相关文件。')))
     }
 
     function HubTab({ project, state }) {

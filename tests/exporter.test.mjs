@@ -103,7 +103,7 @@ test('exporter keeps scientific structure and sequence outputs discovered by the
   }
 })
 
-test('exporter discovers project-designated folders from state and matches project tags', () => {
+test('exporter discovers project folders from state using the configured match rule', () => {
   const tmp = mkdtempSync(path.join(tmpdir(), 'pw-exporter-folders-'))
   try {
     const store = path.join(tmp, '.dsh', 'storages', 'project-workbench')
@@ -135,8 +135,56 @@ test('exporter discovers project-designated folders from state and matches proje
     assert.equal(result.status, 0, result.stderr)
     const hub = JSON.parse(result.stdout)
     const pendingNames = hub.projects[0].pending.flatMap((item) => item.files.map((file) => file.name)).sort()
-    assert.deepEqual(pendingNames, ['Demo_report.md', 'bLF_notes.md'])
+    assert.deepEqual(pendingNames, ['Demo_report.md'])
+    assert.ok(!pendingNames.includes('bLF_notes.md'), 'broad project tags must not expand exporter match rules')
     assert.ok(!pendingNames.includes('unrelated.md'))
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('exporter surfaces state folderFiles for manually curated entries without duplicates', () => {
+  const tmp = mkdtempSync(path.join(tmpdir(), 'pw-exporter-folderfiles-'))
+  try {
+    const store = path.join(tmp, '.dsh', 'storages', 'project-workbench')
+    const downloads = path.join(tmp, 'Downloads')
+    const docs = path.join(tmp, 'project-docs')
+    mkdirSync(store, { recursive: true })
+    mkdirSync(downloads, { recursive: true })
+    mkdirSync(docs, { recursive: true })
+    const manual = path.join(docs, 'existing_report_V1.md')
+    const discovered = path.join(docs, 'new_finding_V2.md')
+    writeFileSync(manual, '# existing')
+    writeFileSync(discovered, '# new')
+    writeFileSync(path.join(store, 'outputs.v1.json'), JSON.stringify({
+      version: 1,
+      projects: [{
+        projectId: 'p1', code: 'PRJ-X', name: 'Demo', match: 'Demo', auto: true, ignored: [],
+        stages: [{ name: '交付', status: '完成', note: '', keywords: '', links: [manual], versions: {} }],
+      }],
+    }), 'utf8')
+    writeFileSync(path.join(store, 'state.v1.json'), JSON.stringify({
+      projects: [{
+        id: 'p1', code: 'PRJ-X', name: 'Demo', scanDirs: [docs],
+        folderFiles: [
+          { path: manual, folder: docs },
+          { path: discovered, folder: docs },
+        ],
+      }],
+    }), 'utf8')
+    const python = process.env.WORKBENCH_OUTPUTS_PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
+    const result = spawnSync(python, ['-B', '-X', 'utf8', path.join(repoRoot, 'lib', 'outputs_hub.py')], {
+      cwd: path.join(repoRoot, 'lib'),
+      env: { ...process.env, DSH_HOME: path.join(tmp, '.dsh'), WORKBENCH_STORE: store, WORKBENCH_DOWNLOADS_DIR: downloads, WORKBENCH_LEDGER: '' },
+      encoding: 'utf8',
+    })
+    assert.equal(result.status, 0, result.stderr)
+    const hub = JSON.parse(result.stdout)
+    const pending = hub.projects[0].pending
+    assert.equal(pending.length, 1)
+    assert.equal(pending[0].name, 'new_finding')
+    assert.equal(pending[0].files[0].name, 'new_finding_V2.md')
+    assert.ok(!pending.some((item) => item.files.some((file) => file.path === manual)))
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }

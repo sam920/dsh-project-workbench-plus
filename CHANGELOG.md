@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.12
+
+- Restored stage outputs after the 0.3.11 release: the read-only exporter no longer widens every project's `match` rule with broad project tags (which inflated pending discovery to hundreds of items and pushed export beyond the client/hub timeout), added a per-export directory-listing cache (live export ~16s → ~4s), raised the hub export timeout to 25s and the client state timeout to 30s. Manual `outputs.v1.json` entries keep their original configured match rules and stage counts.
+- Folder search now works for manually curated stage-output entries too: matches are stored in `state.v1.json` as `project.folderFiles` (never rewriting `outputs.v1.json`) and merged into the visible 待归入 list by the exporter without duplicates or duplicate version families. Manual scan honors the entry's `match` rule (OR terms, `a+b` AND), skips families already linked or in `ignored`, collapses versions to the newest file, and clears that folder's entries on removal. Auto-generated entries keep the existing classify-and-append path.
+- Folder hint copy now explains the `match` priority; tests updated. Tests: 40 total.
+
 ## 0.3.11
 
 - User-designated project search folders: every project now has a `scanDirs` list (max 20 folders), editable from the **Stage outputs** tab (环节产出). Add a folder with an absolute path and it is scanned immediately; remove it without deleting existing file links; re-scan at any time and see per-folder status plus the last scan summary.

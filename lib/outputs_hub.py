@@ -100,6 +100,21 @@ DEFAULTS = {}
 
 groups = {}
 context = {}
+DIR_CACHE = {}
+
+
+def list_dir(path):
+    """Cache directory listings for the duration of one export (read-only)."""
+    key = str(path)
+    cached = DIR_CACHE.get(key)
+    if cached is not None:
+        return cached
+    try:
+        entries = list(path.iterdir())
+    except OSError:
+        entries = []
+    DIR_CACHE[key] = entries
+    return entries
 
 
 def family(path):
@@ -146,11 +161,7 @@ def catalog():
 
 
 def rules(p):
-    base = p.get("match") or p.get("name", "")
-    tags = p.get("_projectTags") or []
-    if isinstance(tags, list) and tags:
-        return " ".join([str(base)] + [str(tag) for tag in tags if str(tag).strip()])
-    return base
+    return p.get("match") or p.get("name", "")
 
 
 def matches(text, rule):
@@ -242,7 +253,7 @@ def discover(p, apply=False):
                 consider(key, title, indirect)
     for folder in dirs:
         try:
-            for f in folder.iterdir():
+            for f in list_dir(folder):
                 if f.name.startswith(("~", ".")) or f.name in seen or f.suffix.lower() not in TYPES:
                     continue
                 title, v = family(f)
@@ -316,7 +327,7 @@ def expand(s):
     def siblings(path, name):
         found = []
         try:
-            for f in path.parent.iterdir():
+            for f in list_dir(path.parent):
                 if f.suffix.lower() in TYPES and not f.name.startswith(("~", ".")):
                     title, v = family(f)
                     if title == name and v:
@@ -375,7 +386,7 @@ def pending_item(entry):
             if not f.is_file():
                 continue
             fam = family(f)[0]
-            for other in f.parent.iterdir():
+            for other in list_dir(f.parent):
                 if other.is_file() and other.suffix.lower() in TYPES and family(other)[0] == fam:
                     found.add(other.resolve())
             found.add(f.resolve())
@@ -469,6 +480,7 @@ def load_json(path, fallback):
 
 def build():
     global groups, context
+    DIR_CACHE.clear()
     outputs = load_json(OUTPUTS_DB, {"projects": []})
     state = load_json(STATE_DB, {"projects": []})
     configs = outputs.get("projects", []) if isinstance(outputs, dict) else []
@@ -514,8 +526,6 @@ def build():
                         dirs.append(item)
             if dirs:
                 merged["scanDirs"] = dirs
-            if isinstance(wp.get("tags"), list):
-                merged["_projectTags"] = [tag for tag in wp.get("tags") if isinstance(tag, str) and tag.strip()]
             c = merged
         chosen.append((wp, c))
 
@@ -531,6 +541,63 @@ def build():
         except Exception:
             pass
         snap = snapshot_project(entry)
+        # Folder-scan discoveries for manually curated entries live in state
+        # (outputs.v1.json is never rewritten). Merge them into the visible
+        # pending list without duplicates or duplicate version families.
+        folder_files = wp.get("folderFiles")
+        if isinstance(folder_files, list) and folder_files:
+            pending = snap.get("pending", [])
+            existing_paths = set()
+            seen_families = set()
+
+            def note_path(raw_path):
+                try:
+                    return str(Path(str(raw_path)).resolve()).lower()
+                except Exception:
+                    return str(raw_path).lower()
+
+            for st in snap.get("stages", []):
+                for it in st.get("items", []):
+                    for f in it.get("files", []):
+                        pth = f.get("path", "")
+                        if pth:
+                            existing_paths.add(note_path(pth))
+            for it in pending:
+                for f in it.get("files", []):
+                    pth = f.get("path", "")
+                    if pth:
+                        try:
+                            seen_families.add(family(Path(pth))[0].casefold())
+                        except Exception:
+                            pass
+            for raw_item in folder_files:
+                raw = raw_item.get("path") if isinstance(raw_item, dict) else raw_item
+                if not isinstance(raw, str) or not raw.strip():
+                    continue
+                pth = Path(raw).expanduser()
+                try:
+                    if not pth.is_file() or pth.suffix.lower() not in TYPES:
+                        continue
+                except OSError:
+                    continue
+                resolved = note_path(pth)
+                if resolved in existing_paths:
+                    continue
+                try:
+                    fam_key = family(pth)[0].casefold()
+                except Exception:
+                    continue
+                if fam_key in seen_families:
+                    continue
+                try:
+                    pend = pending_item({"key": str(pth), "title": family(pth)[0]})
+                except Exception:
+                    pend = None
+                if pend and pend.get("files"):
+                    pending.append(pend)
+                    seen_families.add(fam_key)
+                    existing_paths.add(resolved)
+            snap["pending"] = pending
         snap["projectId"] = wp.get("id", "")
         snap["code"] = wp.get("code", "") or entry.get("code", "")
         snap["name"] = wp.get("name", "") or entry.get("name", "")

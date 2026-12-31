@@ -1223,11 +1223,12 @@ test('user-designated project folders scan recursively, import related files, an
   }
 })
 
-test('project folder scans never rewrite a manually curated outputs entry', async () => {
+test('project folder scans keep manually curated outputs untouched and surface matches via state', async () => {
   const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-project-folders-manual-'))
   const folder = path.join(tmp, 'project-docs')
   mkdirSync(folder, { recursive: true })
   writeFileSync(path.join(folder, '受保护项目_报告.md'), '# report')
+  writeFileSync(path.join(folder, '受保护项目_其他.md'), '# other')
   const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
   const service = new WorkbenchService({ store, sessionQuery: { async listSessions() { return [] } } })
   try {
@@ -1239,6 +1240,7 @@ test('project folder scans never rewrite a manually curated outputs entry', asyn
         projectId: project.id,
         code: project.code,
         name: project.name,
+        match: '受保护项目+报告',
         stages: [{ name: '手工阶段', links: ['C:/manual/keep.md'], keywords: '' }],
       }],
     }
@@ -1246,10 +1248,15 @@ test('project folder scans never rewrite a manually curated outputs entry', asyn
     const before = readFileSync(outputsFile, 'utf8')
     const added = await service.addProjectFolder(project.id, folder)
     assert.equal(added.added, true)
-    assert.equal(added.scan.protected, true)
-    assert.equal(added.scan.added, 0)
+    assert.equal(added.scan.protected, false)
+    assert.equal(added.scan.added, 1)
     assert.equal(readFileSync(outputsFile, 'utf8'), before)
-    assert.equal(store.state.projects.find((item) => item.id === project.id).folderScan.protected, true)
+    const current = store.state.projects.find((item) => item.id === project.id)
+    assert.equal(current.folderScan.protected, false)
+    assert.deepEqual(current.folderFiles.map((item) => path.basename(item.path)), ['受保护项目_报告.md'])
+    const removed = await service.removeProjectFolder(project.id, folder)
+    assert.equal(removed.removed, true)
+    assert.deepEqual(store.state.projects.find((item) => item.id === project.id).folderFiles, [])
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
