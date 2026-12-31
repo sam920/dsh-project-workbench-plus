@@ -2315,9 +2315,13 @@ window.__ModuleLoader__.load({
         h('p', { className: 'pw-folder-hint' }, T('匹配规则：优先使用环节产出配置里的 match 规则；没有配置时按项目名称/标签匹配文件名或子目录名，与项目同名的文件夹内支持文件全部纳入。跳过隐藏目录、依赖/缓存/版本库和符号链接；单个项目单次最多纳入 300 个相关文件。')))
     }
 
-    function PendingAssignModal({ projectId, item, stages, onClose }) {
+    function PendingAssignModal({ projectId, item, onClose }) {
       const [busyStage, setBusyStage] = useState('')
       const [error, setError] = useState('')
+      const { state } = useStore()
+      const project = projectById(state, projectId)
+      const hub = project ? hubProjectFor(state, project) : null
+      const stages = safeArray(hub && hub.stages)
       const main = safeArray(item && item.files)[0] || null
       const options = safeArray(stages).filter(stage => stage && stage.name && stage.name !== '待归类')
       async function choose(stage) {
@@ -2360,7 +2364,6 @@ window.__ModuleLoader__.load({
     }
 
     function HubTab({ project, state }) {
-      const [assigning, setAssigning] = useState(null)
       const hub = hubProjectFor(state, project)
       const empty = !hub || (safeArray(hub.stages).length === 0 && safeArray(hub.pending).length === 0)
       const foldersPanel = h(ProjectFoldersPanel, { project })
@@ -2391,7 +2394,7 @@ window.__ModuleLoader__.load({
             return h('article', { key: ii, className: 'pw-hub-item' },
               h('div', { className: 'pw-hub-item-head' },
                 h('div', { className: 'pw-hub-item-text' },
-                  h('button', { type: 'button', className: 'pw-hub-item-title pw-hub-pick', title: T('点击选择要归入的环节'), onClick: () => setAssigning(it) }, it.name, h(Icon, { name: 'arrow', size: 11 })),
+                  h('button', { type: 'button', className: 'pw-hub-item-title pw-hub-pick', title: T('点击选择要归入的环节'), onClick: () => uiStore.openModal({ type: 'assignOutput', projectId: project.id, item: it }) }, it.name, h(Icon, { name: 'arrow', size: 11 })),
                   h('div', { className: 'pw-hub-item-meta' }, main ? h(React.Fragment, null, h('span', { className: 'pw-hub-ftype' }, main.type), main.version ? h('span', null, `V${main.version}`) : null, main.date ? h('span', null, main.date) : null) : h('span', null, T('无可用文件')))),
                 main && (main.path || main.url) && h('a', { className: 'pw-hub-open', ...(main.path ? docPathProps(main.path) : docAnchorProps(main.url)), title: main.name }, T('打开 '), main.type, h(Icon, { name: 'external', size: 12 }))))
           }))),
@@ -2435,13 +2438,7 @@ window.__ModuleLoader__.load({
                       ? h('a', { key: k, className: 'pw-hub-mini', ...(ff.path ? docPathProps(ff.path) : docAnchorProps(ff.url)), title: ff.name }, ff.type, ff.version ? ` V${ff.version}` : '')
                       : h('span', { key: k, className: 'pw-hub-mini is-dead' }, ff.type, ff.version ? ` V${ff.version}` : '')),
                     extra.length > 4 && h('span', { className: 'pw-hub-more' }, `+${extra.length - 4}`)))
-              }))),
-        assigning && h(PendingAssignModal, {
-          projectId: project.id,
-          item: assigning,
-          stages: hub.stages,
-          onClose: () => setAssigning(null),
-        })
+              })))
       ))
     }
 
@@ -4059,6 +4056,7 @@ window.__ModuleLoader__.load({
         case 'asset': return h(AssetModal, { projectId: modal.projectId, assetId: modal.assetId })
         case 'addSessions': return h(AddSessionsModal, { projectId: modal.projectId })
         case 'confirmArchive': return h(ConfirmArchiveModal, { projectId: modal.projectId })
+        case 'assignOutput': return h(PendingAssignModal, { projectId: modal.projectId, item: modal.item, onClose: () => uiStore.closeModal() })
         case 'candidates': return h(CandidatesModal)
         case 'reviewPrompt': return h(ReviewPromptModal)
         case 'reviewResult': return h(ReviewResultModal, { report: modal.report })

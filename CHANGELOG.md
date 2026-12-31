@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.16
+
+- Fixed the Windows native folder picker: the 0.3.15 `Shell.Application.BrowseForFolder` call blocked inside a PowerShell child process without showing any dialog (the UI stayed at 选择中…). Replaced it with `System.Windows.Forms.FolderBrowserDialog` (`Add-Type -AssemblyName System.Windows.Forms`, `-STA`, UTF-8 output, encoded command), which was verified live through the DSH desktop window — the native 浏览文件夹 dialog appeared, Downloads was selected with the mouse/accessibility, OK returned `C:\Users\sam92\Downloads`, and cancel returns an empty path.
+- Fixed pending-item assignment dialog not appearing in the real Harness desktop UI: the dialog was previously rendered locally inside the HubTab subtree, where it was clipped/hidden by the host panel container. Moved it to the global `ModalHost` via `uiStore.openModal({ type: 'assignOutput', projectId, item })`, the same overlay path used by New Project. Verified live in the running Harness window: clicking a 待归入 document title opens the 选择归入环节 dialog with the project's stages; Escape/取消 closes it. Clicking 选择文件夹… in the live panel opens the Windows 浏览文件夹 dialog; selecting 下载 and clicking 确定 returns the absolute path and shows the duplicate-folder toast. The folder selection→scan flow and pending assignment→stage move were also exercised end-to-end against a copy of live state (outputs.v1.json unchanged).
+- Updated picker tests for the Windows Forms command; total tests remain 46 (all passing).
+
 ## 0.3.15
 
 - Native folder picker for the project search-folder panel: a new `选择文件夹…` button and the `添加并扫描` button (when the input is empty) call `POST /project-workbench/api/pick-folder`, which opens the OS folder chooser and returns the selected absolute path; the UI fills the path and immediately adds + scans it. Manual absolute-path input still works.
