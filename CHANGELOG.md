@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.11
+
+- User-designated project search folders: every project now has a `scanDirs` list (max 20 folders), editable from the **Stage outputs** tab (环节产出). Add a folder with an absolute path and it is scanned immediately; remove it without deleting existing file links; re-scan at any time and see per-folder status plus the last scan summary.
+- Recursive folder scanner (`lib/folders.js`): includes files whose name matches the project name/tags anywhere under the folder, and all supported files inside a folder (or subfolder) whose name matches the project. Supports documents, slides, spreadsheets, images, media, archives, code/notebooks, configuration and scientific data formats (`.py`, `.js`, `.ts`, `.ipynb`, `.yaml`, `.pdb`, `.fasta`, `.fastq`, `.vcf`, `.parquet`, etc.). Skips hidden entries, symlinks, dependencies/build/cache/VCS directories and repository metadata; bounded to depth 6, 20,000 visited entries and 300 matched files per project per scan (newest kept when capped).
+- Manual `outputs.v1.json` entries remain protected: scanning reports `protected: true` and never rewrites them. Auto entries keep existing links, deduplicate by normalized path, merge `scanDirs` into the generated entry and classify new files with the existing stage classifier.
+- New HTTP endpoints `POST /projects/:id/folders` (add + scan), `DELETE /projects/:id/folders` (remove), `POST /projects/:id/scan-folders`; new gateway actions `add_folder`, `remove_folder`, `scan_folders`; `settings.scanDirs` is now persisted, validated, exposed in Reminder settings (one absolute path per line) and scanned for every active project by the existing name/tag auto-discovery.
+- Local document opener allow-list now includes project-designated folders and `settings.scanDirs`, so discovered files can be opened directly. The Python exporter merges project `scanDirs` and tags from `state.v1.json` in memory (read-only) and accepts the broader scientific/code file types.
+- Tests: 39 total, adding recursive folder matching/subtree inclusion, idempotent re-scan, removal, protected manual entries, settings-level scan folders, and exporter project-folder/tag discovery.
+
 ## 0.3.10
 
 - Identity: README/README.en, package description and plugin-manager descriptions now lead with the fixed name **Project Workbench Plus（项目工作台增强版）** and the four core capabilities — project dossiers, stage outputs, project mind map, per-project chat. Added `project-workbench` and `project-dossier` npm keywords.

@@ -93,7 +93,7 @@ def resolve_ledger_path():
 LEDGER = resolve_ledger_path()
 DL = Path(os.environ.get("WORKBENCH_DOWNLOADS_DIR") or (Path.home() / "Downloads"))
 
-TYPES = set(".pdf .docx .xlsx .pptx .doc .xls .ppt .md .tex .zip .epub .mobi .txt .csv .png .jpg .jpeg .json .ris .bib .html .htm .tsv .svg .webp .tif .tiff .rtf .mp4 .mov .webm .mkv .avi .m4v .gif .mp3 .wav .m4a .srt .vtt .fa .fasta .pdb .cif".split())
+TYPES = set(".pdf .docx .xlsx .pptx .doc .xls .ppt .md .tex .zip .epub .mobi .txt .csv .png .jpg .jpeg .json .ris .bib .html .htm .tsv .svg .webp .tif .tiff .rtf .mp4 .mov .webm .mkv .avi .m4v .gif .mp3 .wav .m4a .srt .vtt .fa .fasta .fna .faa .pdb .cif .pdbqt .sdf .mol .mol2 .fastq .fq .sam .bam .vcf .gff .gff3 .gtf .bed .gb .gbk .parquet .gz .tar .7z .rar .pkl .pickle .npy .npz .h5 .hdf5 .rds .rdata .py .js .mjs .cjs .ts .tsx .jsx .r .sh .ps1 .bat .cmd .sql .ipynb .yaml .yml .toml .ini .cfg .xml .java .c .cc .cpp .h .hpp .go .rs .rb .php .css .scss .less .vue .svelte .drawio .mmd .log .out .err".split())
 
 # Kept empty by default: projects can define per-stage `keywords` in outputs.v1.json.
 DEFAULTS = {}
@@ -146,7 +146,11 @@ def catalog():
 
 
 def rules(p):
-    return p.get("match") or p.get("name", "")
+    base = p.get("match") or p.get("name", "")
+    tags = p.get("_projectTags") or []
+    if isinstance(tags, list) and tags:
+        return " ".join([str(base)] + [str(tag) for tag in tags if str(tag).strip()])
+    return base
 
 
 def matches(text, rule):
@@ -494,6 +498,25 @@ def build():
             continue
         wp_code = str(wp.get("code", "")).upper()
         c = by_id.get(str(wp.get("id", ""))) or (by_code.get(wp_code) if wp_code else None) or by_name.get(str(wp.get("name", "")))
+        if isinstance(c, dict):
+            # Project-designated folders live in state.v1.json; merge them into an
+            # in-memory copy so the read-only exporter sees them without rewriting
+            # user-owned outputs configuration.
+            merged = dict(c)
+            dirs = []
+            seen = set()
+            for source in (c.get("scanDirs") or [], wp.get("scanDirs") or []):
+                if not isinstance(source, list):
+                    continue
+                for item in source:
+                    if isinstance(item, str) and item.strip() and item not in seen:
+                        seen.add(item)
+                        dirs.append(item)
+            if dirs:
+                merged["scanDirs"] = dirs
+            if isinstance(wp.get("tags"), list):
+                merged["_projectTags"] = [tag for tag in wp.get("tags") if isinstance(tag, str) and tag.strip()]
+            c = merged
         chosen.append((wp, c))
 
     out = []

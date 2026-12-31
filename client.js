@@ -789,7 +789,37 @@ window.__ModuleLoader__.load({
     "用当前模型复核「待归类」产出": "Use the current model to review unfiled outputs",
     "只对自动条目中置信不足的产出调用当前 DSH 默认模型；模型仍不确定的留在「待归类」。关闭时完全按本地规则分类，不产生模型调用；开启后在下次整理时生效。": "Only outputs in auto-generated entries that did not clear the local confidence bar are sent to the current DSH default model; items the model is still unsure about stay in Needs classification. When off, classification is fully local with no model call; when on, it runs at the next review.",
     "归纳在 DSH 对话里产出的博文、视频、动画、幻灯片与卡片，并按版本记录。Grok Bot 或其他工具的作品可手动登记，工作台不猜测外部结果。Codes, npm packages, releases and docs are recorded under Releases, Publications and Assets.": "Summarizes articles, videos, animations, slides and cards delivered in DSH conversations, with version history. Works from Grok Bot or other tools can be registered manually. Code repositories, npm packages, releases and docs are tracked under Releases, Publications and Assets.",
-    "归纳在 DSH 对话里产出的博文、视频、动画、幻灯片与卡片，并按版本记录。Grok Bot 或其他工具的作品可手动登记，工作台不猜测外部结果。 Codes, npm packages, releases and docs are recorded under Releases, Publications and Assets.": "Summarizes articles, videos, animations, slides and cards delivered in DSH conversations, with version history. Works from Grok Bot or other tools can be registered manually. Code repositories, npm packages, releases and docs are tracked under Releases, Publications and Assets."
+    "归纳在 DSH 对话里产出的博文、视频、动画、幻灯片与卡片，并按版本记录。Grok Bot 或其他工具的作品可手动登记，工作台不猜测外部结果。 Codes, npm packages, releases and docs are recorded under Releases, Publications and Assets.": "Summarizes articles, videos, animations, slides and cards delivered in DSH conversations, with version history. Works from Grok Bot or other tools can be registered manually. Code repositories, npm packages, releases and docs are tracked under Releases, Publications and Assets.",
+    "PROJECT FOLDERS / 项目搜索文件夹": "PROJECT FOLDERS / Project folders",
+    "搜索用户指定的文件夹": "Search folders you choose",
+    "把项目资料所在的文件夹加进来，工作台会递归扫描其中与项目相关的文件，并自动归入「环节产出」。": "Add folders that hold project materials; the workbench recursively scans them for project-related files and files them under Stage outputs.",
+    "扫描文件夹": "Scan folders",
+    "扫描中…": "Scanning…",
+    "输入文件夹绝对路径，例如 D:/资料/项目文档": "Enter an absolute folder path, e.g. D:/docs/project",
+    "添加并扫描": "Add and scan",
+    "还没有添加搜索文件夹。添加后，这里会列出扫描范围和最近一次扫描结果。": "No search folders yet. Once added, the scanned scope and latest results appear here.",
+    "无法扫描：{0}": "Cannot scan: {0}",
+    "{0} 个匹配 / 已检查 {1} 个文件": "{0} matched / {1} files checked",
+    "移除": "Remove",
+    "移除这个搜索文件夹": "Remove this search folder",
+    "已移除搜索文件夹；已归档的文件链接保留": "Search folder removed; existing file links are kept",
+    "请先填写或粘贴文件夹的绝对路径": "Enter or paste an absolute folder path first",
+    "这个文件夹已在项目的搜索列表中": "This folder is already in the project's search list",
+    "已添加文件夹，但该项目使用手工维护的环节产出，未自动写入": "Folder added, but this project's stage outputs are manually curated; nothing was written automatically",
+    "已添加文件夹，并发现 {0} 个新文件": "Folder added; found {0} new file(s)",
+    "该项目使用手工维护的环节产出，扫描结果未写入": "This project's stage outputs are manually curated; scan results were not written",
+    "扫描完成：检查 {0} 个文件，匹配 {1} 个，新增 {2} 个": "Scan complete: checked {0}, matched {1}, added {2} new",
+    "最近扫描 {0} · 检查 {1} 个文件 · 匹配 {2} 个 · 新增 {3} 个": "Last scan {0} · {1} files checked · {2} matched · {3} new",
+    " · 已达到单次扫描上限（300 个文件）": " · single-scan limit reached (300 files)",
+    "匹配规则：文件名或子文件夹名包含项目名称/标签时纳入；与项目同名的文件夹内的支持文件全部纳入。跳过隐藏目录、依赖/缓存/版本库和符号链接；单个项目单次最多纳入 300 个文件。": "Matching: a file is included when its name or a subfolder name matches the project name/tags; all supported files inside a project-named folder are included. Hidden folders, dependencies/caches/version-control folders and symlinks are skipped; at most 300 files are added per project per scan.",
+    "默认搜索文件夹（所有项目）": "Default search folders (all projects)",
+    "每行一个绝对路径。这里的文件夹会为所有项目的名称/标签匹配自动扫描；项目专用文件夹请在项目详情的「环节产出」页添加。": "One absolute path per line. These folders are scanned for name/tag matches for every project; add project-specific folders from the Stage outputs tab.",
+    "添加失败": "Failed to add",
+    "扫描失败": "Scan failed",
+    "移除失败": "Failed to remove",
+    "重新扫描项目搜索文件夹": "Rescan the project's search folders",
+    "搜索文件夹绝对路径": "Absolute path of the search folder",
+    "添加中…": "Adding…"
 }
 
     let ACTIVE_LOCALE = (function () {
@@ -1233,6 +1263,24 @@ window.__ModuleLoader__.load({
 `
 
     const HUB_CSS = String.raw`
+  .pw-folders { margin:0 0 18px; padding:14px; border:1px solid var(--pw-line-strong); background:var(--pw-surface); }
+  .pw-folders-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .pw-folders-kicker { margin:0 0 4px; font-family:var(--pw-mono); font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:var(--pw-accent); }
+  .pw-folders-head h3 { margin:0 0 5px; font-size:15px; font-weight:650; }
+  .pw-folders-desc { margin:0; max-width:62em; color:var(--pw-muted); font-size:12px; line-height:1.6; }
+  .pw-folders-actions { display:inline-flex; gap:6px; flex-wrap:wrap; }
+  .pw-folder-add { display:flex; gap:7px; flex-wrap:wrap; margin-top:12px; }
+  .pw-folder-add .pw-input { flex:1 1 280px; min-width:0; }
+  .pw-folder-list { list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:5px; }
+  .pw-folder-row { display:flex; align-items:center; gap:9px; padding:8px 10px; background:var(--pw-paper); border:1px solid var(--pw-line); }
+  .pw-folder-row > svg { flex:none; color:var(--pw-accent); }
+  .pw-folder-text { min-width:0; flex:1; display:flex; flex-direction:column; gap:2px; }
+  .pw-folder-path { display:block; overflow-wrap:anywhere; font-family:var(--pw-mono); font-size:11px; color:var(--pw-ink); }
+  .pw-folder-status { font-family:var(--pw-mono); font-size:9.5px; letter-spacing:.02em; color:var(--pw-muted); }
+  .pw-folder-row .pw-btn { flex:none; }
+  .pw-folder-empty { margin:10px 0 0; color:var(--pw-muted); font-size:12px; }
+  .pw-folder-last { margin:9px 0 0; font-family:var(--pw-mono); font-size:9.5px; color:var(--pw-muted); }
+  .pw-folder-hint { margin:6px 0 0; color:var(--pw-muted); font-size:11px; line-height:1.6; }
   .pw-hub-summary { display:flex; align-items:stretch; gap:1px; border:1px solid var(--pw-line); background:var(--pw-line); margin-bottom:18px; flex-wrap:wrap; }
   .pw-hub-stat { flex:1 1 120px; background:var(--pw-paper); padding:12px 14px; display:flex; align-items:baseline; gap:9px; }
   .pw-hub-stat b { font-family:var(--pw-mono); font-size:24px; font-weight:800; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
@@ -2127,13 +2175,101 @@ window.__ModuleLoader__.load({
       return { stages: stages.length, items: items.length, files: files.size, empty: stages.filter(st => safeArray(st.items).length === 0).length }
     }
 
+    function ProjectFoldersPanel({ project }) {
+      const [folderDraft, setFolderDraft] = useState('')
+      const [busy, setBusy] = useState('')
+      const folders = safeArray(project.scanDirs)
+      const last = project.folderScan && typeof project.folderScan === 'object' ? project.folderScan : null
+      const isArchived = project.status === 'archived'
+      const foldKey = value => String(value || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
+      const statusFor = folder => safeArray(last && last.folders).find(item => item && foldKey(item.path) === foldKey(folder)) || null
+      async function addFolder() {
+        const value = folderDraft.trim()
+        if (!value) { uiStore.notify(T('请先填写或粘贴文件夹的绝对路径'), 'error'); return }
+        if (busy) return
+        setBusy('add')
+        try {
+          const data = await post(`/projects/${project.id}/folders`, { path: value })
+          setFolderDraft('')
+          if (data.added === false) uiStore.notify(T('这个文件夹已在项目的搜索列表中'), 'info')
+          else if (data.scan && data.scan.protected) uiStore.notify(T('已添加文件夹，但该项目使用手工维护的环节产出，未自动写入'), 'info')
+          else uiStore.notify(T`已添加文件夹，并发现 ${Number(data.scan?.added || 0)} 个新文件`, 'success')
+        } catch (error) { uiStore.notify(String(error?.message || error || T('添加失败')), 'error') }
+        setBusy('')
+      }
+      async function scanFolders() {
+        if (busy) return
+        setBusy('scan')
+        try {
+          const data = await post(`/projects/${project.id}/scan-folders`, {})
+          if (data.protected) uiStore.notify(T('该项目使用手工维护的环节产出，扫描结果未写入'), 'info')
+          else uiStore.notify(T`扫描完成：检查 ${Number(data.scanned || 0)} 个文件，匹配 ${Number(data.matched || 0)} 个，新增 ${Number(data.added || 0)} 个`, 'success')
+        } catch (error) { uiStore.notify(String(error?.message || error || T('扫描失败')), 'error') }
+        setBusy('')
+      }
+      async function removeFolder(folder) {
+        if (busy) return
+        setBusy('remove:' + folder)
+        try {
+          const data = await apiRequest(`/projects/${project.id}/folders`, { method: 'DELETE', body: JSON.stringify({ path: folder }) })
+          if (data.removed !== false) uiStore.notify(T('已移除搜索文件夹；已归档的文件链接保留'), 'success')
+        } catch (error) { uiStore.notify(String(error?.message || error || T('移除失败')), 'error') }
+        setBusy('')
+      }
+      return h('section', { className: 'pw-folders' },
+        h('div', { className: 'pw-folders-head' },
+          h('div', null,
+            h('p', { className: 'pw-folders-kicker' }, T('PROJECT FOLDERS / 项目搜索文件夹')),
+            h('h3', null, T('搜索用户指定的文件夹')),
+            h('p', { className: 'pw-folders-desc' }, T('把项目资料所在的文件夹加进来，工作台会递归扫描其中与项目相关的文件，并自动归入「环节产出」。'))),
+          h('div', { className: 'pw-folders-actions' },
+            h('button', { type: 'button', className: 'pw-btn pw-btn--sm', disabled: isArchived || !folders.length || Boolean(busy), onClick: scanFolders, title: T('重新扫描项目搜索文件夹') },
+              h(Icon, { name: 'scan', size: 13 }), busy === 'scan' ? T('扫描中…') : T('扫描文件夹')))),
+        h('div', { className: 'pw-folder-add' },
+          h('input', {
+            type: 'text', className: 'pw-input', spellCheck: false, disabled: isArchived || Boolean(busy),
+            placeholder: T('输入文件夹绝对路径，例如 D:/资料/项目文档'),
+            'aria-label': T('搜索文件夹绝对路径'),
+            value: folderDraft,
+            onChange: e => setFolderDraft(e.target.value),
+            onKeyDown: e => { if (e.key === 'Enter') { e.preventDefault(); void addFolder() } },
+          }),
+          h('button', { type: 'button', className: 'pw-btn pw-btn--primary', disabled: isArchived || Boolean(busy) || !folderDraft.trim(), onClick: addFolder },
+            h(Icon, { name: 'plus', size: 13 }), busy === 'add' ? T('添加中…') : T('添加并扫描'))),
+        folders.length === 0
+          ? h('p', { className: 'pw-folder-empty' }, T('还没有添加搜索文件夹。添加后，这里会列出扫描范围和最近一次扫描结果。'))
+          : h('ul', { className: 'pw-folder-list' }, folders.map(folder => {
+            const st = statusFor(folder)
+            const status = st ? (st.error ? T`无法扫描：${st.error}` : T`${Number(st.matched || 0)} 个匹配 / 已检查 ${Number(st.scanned || 0)} 个文件`) : ''
+            return h('li', { key: folder, className: 'pw-folder-row' },
+              h(Icon, { name: 'folder', size: 15 }),
+              h('div', { className: 'pw-folder-text' },
+                h('code', { className: 'pw-folder-path', title: folder }, folder),
+                status && h('span', { className: 'pw-folder-status' }, status)),
+              h('button', {
+                type: 'button', className: 'pw-btn pw-btn--sm pw-btn--ghost', disabled: isArchived || Boolean(busy),
+                title: T('移除这个搜索文件夹'), onClick: () => removeFolder(folder),
+              }, h(Icon, { name: 'trash', size: 13 }), T('移除')))
+          })),
+        last && h('p', { className: 'pw-folder-last' },
+          T`最近扫描 ${formatTime(last.at, 'full')} · 检查 ${Number(last.scanned || 0)} 个文件 · 匹配 ${Number(last.matched || 0)} 个 · 新增 ${Number(last.added || 0)} 个`
+          + (last.capped ? T(' · 已达到单次扫描上限（300 个文件）') : '')),
+        h('p', { className: 'pw-folder-hint' }, T('匹配规则：文件名或子文件夹名包含项目名称/标签时纳入；与项目同名的文件夹内的支持文件全部纳入。跳过隐藏目录、依赖/缓存/版本库和符号链接；单个项目单次最多纳入 300 个文件。')))
+    }
+
     function HubTab({ project, state }) {
       const hub = hubProjectFor(state, project)
       const empty = !hub || (safeArray(hub.stages).length === 0 && safeArray(hub.pending).length === 0)
-      if (empty) return h('div', { className: 'pw-card' }, h(EmptyCopy, null, T('这个项目还没有环节产出。在项目对话里让助手扫描资料、建立环节并归入文档后，会显示在这里和「项目脑图」。')))
+      const foldersPanel = h(ProjectFoldersPanel, { project })
+      if (empty) {
+        return h('div', { className: 'pw-hub' },
+          foldersPanel,
+          h('div', { className: 'pw-card' }, h(EmptyCopy, null, T('这个项目还没有环节产出。在项目对话里让助手扫描资料、建立环节并归入文档后，会显示在这里和「项目脑图」。'))))
+      }
       const stats = hubStats(hub)
       const pending = safeArray(hub.pending)
       return h('div', { className: 'pw-hub' },
+        foldersPanel,
         h('div', { className: 'pw-hub-summary' },
           h('div', { className: 'pw-hub-stat' }, h('b', null, String(stats.stages).padStart(2, '0')), h('span', null, T('环节'))),
           h('div', { className: 'pw-hub-stat' }, h('b', null, String(stats.items).padStart(2, '0')), h('span', null, T('产出条目'))),
@@ -3218,7 +3354,7 @@ window.__ModuleLoader__.load({
           await post('/settings', {
             enabled: form.enabled, reviewEnabled: form.reviewEnabled, reviewTime: form.reviewTime,
             intervalDays: Math.max(1, Math.min(30, Number(form.intervalDays) || 1)),
-            autoScanOnStart: form.autoScanOnStart, promptCandidates: form.promptCandidates, autoCapture: form.autoCapture !== false, classifyOutputsWithModel: form.classifyOutputsWithModel === true, timezone: settings.timezone,
+            autoScanOnStart: form.autoScanOnStart, promptCandidates: form.promptCandidates, autoCapture: form.autoCapture !== false, classifyOutputsWithModel: form.classifyOutputsWithModel === true, scanDirs: safeArray(form.scanDirs), timezone: settings.timezone,
           })
           setBusy(false); uiStore.closeModal(); store.refresh(); uiStore.notify(T('提醒与自检设置已保存'), 'success')
         } catch (error) { setBusy(false); uiStore.notify(String(error?.message || error), 'error') }
@@ -3228,7 +3364,7 @@ window.__ModuleLoader__.load({
           await post('/settings', {
             enabled: form.enabled, reviewEnabled: true, reviewTime: form.reviewTime,
             intervalDays: Math.max(1, Math.min(30, Number(form.intervalDays) || 1)),
-            autoScanOnStart: form.autoScanOnStart, promptCandidates: form.promptCandidates, autoCapture: form.autoCapture !== false, classifyOutputsWithModel: form.classifyOutputsWithModel === true, timezone: settings.timezone,
+            autoScanOnStart: form.autoScanOnStart, promptCandidates: form.promptCandidates, autoCapture: form.autoCapture !== false, classifyOutputsWithModel: form.classifyOutputsWithModel === true, scanDirs: safeArray(form.scanDirs), timezone: settings.timezone,
           })
           await scheduleAction('preview')
           uiStore.closeModal()
@@ -3263,6 +3399,13 @@ window.__ModuleLoader__.load({
       h('div', { className: 'pw-review-option' },
         h('div', null, h('b', null, T('用当前模型复核「待归类」产出')), h('div', { className: 'pw-muted', style: { fontSize: '11px' } }, T('只对自动条目中置信不足的产出调用当前 DSH 默认模型；模型仍不确定的留在「待归类」。关闭时完全按本地规则分类，不产生模型调用；开启后在下次整理时生效。'))),
         h(Switch, { checked: form.classifyOutputsWithModel === true, label: form.classifyOutputsWithModel === true ? 'ON' : 'OFF', onChange: value => set('classifyOutputsWithModel', value) })),
+      h(Field, { label: T('默认搜索文件夹（所有项目）'), hint: T('每行一个绝对路径。这里的文件夹会为所有项目的名称/标签匹配自动扫描；项目专用文件夹请在项目详情的「环节产出」页添加。') },
+        h('textarea', {
+          className: 'pw-textarea', rows: 3, spellCheck: false,
+          placeholder: 'D:/资料/项目文档',
+          value: safeArray(form.scanDirs).join('\n'),
+          onChange: e => set('scanDirs', inputLines(e.target.value)),
+        })),
       h('p', { className: 'pw-footnote' }, T('默认每 1 日在 21:30 询问一次。若到点时 DSH 没打开，下次打开会补问；稍后提醒固定延后 1 小时。跳过本轮会按周期排下一次。')))
     }
 

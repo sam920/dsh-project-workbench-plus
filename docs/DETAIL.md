@@ -11,11 +11,12 @@
 - **内容发布**：`未启动 → 文本整理 → GitHub 更新 → Grok Bot 工作流 → 发布准备 → 已发布 → 复盘沉淀`；记录平台、实际发布名称、内容形态、状态、链接、账号、日期与关联作品。内置 30 个平台预设，不自动调用外部平台发布。
 - **内容作品版本（仅 DSH 对话）**：博文、视频、动画、幻灯片、卡片各有版本、阶段、生产工作流、来源对话、产物路径和版本历史。只在已关联的 DSH 对话中确定性识别明确交付的产物，并跨分支去重；Grok Bot 等外部工具的作品仅手动登记，工作流字段如实留痕。
 - **自动归档（0.3.1）**：Agent 通过工具创建项目时自动关联当前对话；已关联的活跃对话在助手回复 / 回合结束后（防抖）做增量扫描。内容作品规则保持五类；另外由独立确定性识别器捕获明确发布声明中的 npm 包、GitHub Release 与本地发布包，分别写入版本记录、发布记录和资料素材，带来源会话、消息序号、证据片段与 `origin: "auto-capture"`。只读用户可见文字，不调用模型，不覆盖手动记录，重复扫描幂等。
+- **项目搜索文件夹（0.3.11）**：在项目详情的「环节产出」页可以添加 / 移除自己的本地搜索文件夹（绝对路径，每项目最多 20 个）并立即扫描；提醒设置里还可配置所有项目通用的默认搜索文件夹。扫描是只读的：递归查找与项目名称/标签匹配的文件名或子目录，项目同名文件夹内的支持文件全部纳入；支持常见文档、表格、演示、图片、媒体、压缩包、代码/Notebook、配置与科研数据格式。跳过隐藏项、符号链接、依赖/构建/缓存/版本库目录；深度上限 6、最多访问 20,000 个目录项、单项目单次最多纳入 300 个匹配文件（取最新）。结果并入插件管理的自动条目并沿用现有阶段分类；手工 `outputs.v1.json` 条目永不被改写，扫描返回 `protected: true`。移除文件夹不会删除已归入的文件链接。新增接口 `POST /projects/:id/folders`、`DELETE /projects/:id/folders`、`POST /projects/:id/scan-folders` 与网关动作 `add_folder` / `remove_folder` / `scan_folders`。
 - **中英双语（0.3.1）**：界面静态文案、服务端下发的项目类型/阶段/平台等标签、日期格式与插件详情跟随 DSH 当前语言切换中文或 English；无需安装第二个语言包。
 - **双击就地编辑（0.3.1）**：项目概览中标题、简介、当前近况、开发初衷、目标用户、成功标准、规划设计、阶段范围与明确不做支持双击直接编辑，Enter 保存单行、Ctrl/Cmd+Enter 或失焦保存多行、Esc 取消；完整字段仍可在「编辑档案」弹窗修改。
 - **归档项目**：索引、统计与筛选中独立保留「已归档」；归档不删档案、版本、作品和对话快照，也不参与自动整理，可一键恢复。
 - **收工整理**：默认每天 21:30（Asia/Shanghai），可设每 1 / 3 / 7 或 1–30 日。到点后弹窗询问「现在整理 / 稍后 1 小时 / 跳过本轮」，**只有点击现在整理才执行**。读取开启自动更新的推进中项目及其关联对话在上次检查后新增的内容；优先使用 DSH 默认模型输出受约束 JSON，失败则回退本地摘录。整理会更新近况、追加明确的下一步、难点、开发中版本与新增 DSH 内容作品，并留审计；整次整理可撤销。
-- **Agent 工具与导出**：默认只注册一个 `project_workbench` 网关工具（`action` + `input`，路由 9 个动作：列/读/建/改项目、自检、登记候选、整理近况、发现作品、重建自动作品归档）；`agentToolMode: full` 可恢复 9 个独立的 `project_workbench_*` 工具；工作台可导出 JSON。
+- **Agent 工具与导出**：默认只注册一个 `project_workbench` 网关工具（`action` + `input`：列/读/建/改项目、自检、登记候选、整理近况、刷新自动对话、设置产出分类、添加/移除/扫描项目搜索文件夹、发现作品、重建自动作品归档等）；`agentToolMode: full` 可恢复独立的 `project_workbench_*` 工具；工作台可导出 JSON。
 - **界面**：左侧栏「项目工作台」入口（四格索引图标），主区域面板（不是悬浮工作台），归藏 Page Skill 的瑞士编辑语言——单一锚点色、直角平面块、等宽元信息、大号浅色章节号和内容优先的留白；跟随 DSH 明暗主题，不加载外部字体或图片。
 
 ## 使用
@@ -23,7 +24,7 @@
 1. 侧栏点「项目工作台」；首次打开约 1–2 秒后自动自检对话，候选项出现在弹窗中，也可随时点「自检对话」。
 2. 在候选弹窗中确认登记；后续收工整理只更新开启自动更新的推进中项目。
 3. 在项目里编辑档案、切阶段、登记版本、内容作品与平台发布。
-4. 顶部「提醒设置」调整收工时间、频率、启动自检与自动弹窗，并可预览收工提醒。
+4. 顶部「提醒设置」调整收工时间、频率、启动自检、自动弹窗与全局默认搜索文件夹，并可预览收工提醒。
 5. 项目右上角「归档」；在「已归档」里可查看、编辑或恢复。
 
 ## 边界
@@ -38,15 +39,15 @@
 
 ## 安装与许可
 
-**Project Workbench Plus（项目工作台增强版）** 为独立增强分支 `dsh-project-workbench-plus@0.3.10`（基于 `dsh-project-workbench` 0.2.0）：最新已发布 GitHub Release 与 npm latest 均为 0.3.10，可用 `dsh plugin add dsh-project-workbench-plus`、`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.10/dsh-project-workbench-plus-0.3.10.tgz` 或 `dsh plugin add github:sam920/dsh-project-workbench-plus`；仓库见 https://github.com/sam920/dsh-project-workbench-plus 。兼容 DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1`（已验证 `0.3.0-rc.5`，并在 `0.4.0-rc.2` 上完成回归）。MIT License，© 2026 B3DDD（见 `LICENSE` 与 `NOTICE.md`）。注意：本包不是 [Administrator-Y/dsh-workbench-plus](https://github.com/Administrator-Y/dsh-workbench-plus)（后者是侧栏/状态条等 UI 增强），安装时请认准完整包名 `dsh-project-workbench-plus`。
+**Project Workbench Plus（项目工作台增强版）** 为独立增强分支 `dsh-project-workbench-plus@0.3.11`（基于 `dsh-project-workbench` 0.2.0）：最新已发布 GitHub Release 与 npm latest 均为 0.3.11，可用 `dsh plugin add dsh-project-workbench-plus`、`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.11/dsh-project-workbench-plus-0.3.11.tgz` 或 `dsh plugin add github:sam920/dsh-project-workbench-plus`；仓库见 https://github.com/sam920/dsh-project-workbench-plus 。兼容 DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1`（已验证 `0.3.0-rc.5`，并在 `0.4.0-rc.2` 上完成回归）。MIT License，© 2026 B3DDD（见 `LICENSE` 与 `NOTICE.md`）。注意：本包不是 [Administrator-Y/dsh-workbench-plus](https://github.com/Administrator-Y/dsh-workbench-plus)（后者是侧栏/状态条等 UI 增强），安装时请认准完整包名 `dsh-project-workbench-plus`。
 
 ## Plus 增强（相对上游 0.2.0）
 
 - **项目专属对话**：项目详情右侧内嵌 DSH 原生对话 UI；每个项目由 `sessions.create({ cwd })` 创建未分组专属会话并关联为 `label: '项目专属对话'`，输入框不预填提示词。Host 启动时把旧的专属会话从工作区 membership 分离，避免被普通「新建会话」复用。项目身份仅通过 `systemPrompt.context` 对模型可见；普通对话/主对话不会命中。
 - **环节产出**：可选读取 `DSH_HOME/storages/project-workbench/outputs.v1.json`（结构见 `README.md` 与 `examples/`），由 `lib/outputs_hub.py` 只读导出；未装 Python 或没有配置文件时该页签为空，其余功能不受影响。自动条目的阶段分类支持 `taxonomy`（可用 `set_output_taxonomy` 设置，或由里程碑生成）、`corrections`（按文件/版本系列固定到某阶段）与 `classifications`（置信度、候选、类型、草稿/终稿状态）；没有领域内置词表。可选 LLM 复核由设置 `classifyOutputsWithModel` 或 `run_review.classifyWithModel` 单次开关控制，默认完全本地；模型调用只面向自动条目里的「待归类」文件，结果缓存于 `llmVerification`，不会重复发送未变化的文件。
-- **对话自动关联**：仅对尚无历史对话的活跃项目做初始自动关联，最多 6 个高分对话；项目只有泛化长名称且没有摘要/标签/意图/规划时保持为空，等待手动种子；短而专有的名称（含单个英文词）可按稀有名称词匹配。查询词来自项目画像与手动关联的种子对话（种子仅用标题与用户词），同一对话可被多个项目复用（去重按项目而不是全局）。有非名称标签时，候选至少命中 2 个不同标签词（不足 2 个时命中 1 个）；无标签时种子/画像的上下文词作门槛。手动「关联对话」写入 `label: 手动关联, historical: true`，下一次 `run_review` 从消息 0 全量扫描一次并采集显式文件链接（人工来源不要求文件名命中项目名），之后增量整理。`project_workbench refresh_links{projectId}` 可按当前画像/种子重算，最多 6 条，只替换 `label: 自检自动关联` 的结果，无画像无种子时返回 `skipped`。全量自检还会按项目名/标签扫描 DSH 工作区、Downloads 与配置目录（最多 2 层子目录），把文件名命中的产出并入插件管理的自动条目；手工条目与手工产出不改写。
+- **对话自动关联**：仅对尚无历史对话的活跃项目做初始自动关联，最多 6 个高分对话；项目只有泛化长名称且没有摘要/标签/意图/规划时保持为空，等待手动种子；短而专有的名称（含单个英文词）可按稀有名称词匹配。查询词来自项目画像与手动关联的种子对话（种子仅用标题与用户词），同一对话可被多个项目复用（去重按项目而不是全局）。有非名称标签时，候选至少命中 2 个不同标签词（不足 2 个时命中 1 个）；无标签时种子/画像的上下文词作门槛。手动「关联对话」写入 `label: 手动关联, historical: true`，下一次 `run_review` 从消息 0 全量扫描一次并采集显式文件链接（人工来源不要求文件名命中项目名），之后增量整理。`project_workbench refresh_links{projectId}` 可按当前画像/种子重算，最多 6 条，只替换 `label: 自检自动关联` 的结果，无画像无种子时返回 `skipped`。全量自检还会按项目名/标签扫描 DSH 工作区、Downloads、配置目录（最多 2 层子目录）以及用户指定的项目/全局搜索文件夹（项目文件夹递归最多 6 层），把匹配的产出并入插件管理的自动条目；手工条目与手工产出不改写。
 - **项目脑图**：每个项目都有脑图页签，按环节产出/内容作品/资料素材/概览/里程碑/下一步/风险/对话分支生成；本地文件点击 `POST /project-workbench/api/open-doc`，由系统默认程序打开。
-- **文档打开白名单**：只允许当前 DSH 工作区、项目已关联会话的 `cwd`、用户 Downloads，以及 `WORKBENCH_ALLOWED_ROOTS` / `$DSH_HOME/storages/project-workbench/allowed-roots.json` 显式配置的目录；`realpath` 后校验，不默认放行宿主目录。
+- **文档打开白名单**：只允许当前 DSH 工作区、项目已关联会话的 `cwd`、用户 Downloads、用户添加的项目级 / 全局搜索文件夹，以及 `WORKBENCH_ALLOWED_ROOTS` / `$DSH_HOME/storages/project-workbench/allowed-roots.json` 显式配置的目录；`realpath` 后校验，不默认放行宿主目录。
 - **Agent 工具**：默认仍只暴露一个 `project_workbench`（`action`+`input`）网关；`get` 返回项目档案并附带 `outputs` 环节产出；`set_output_taxonomy` 可按项目设置阶段分类并重新归类自动产出；字段约定写在工具描述中，不依赖外部 skill。
 - **稳定性**：设置部分更新不重置其它字段；整理近况按对话记录 `reviewedThrough`，读取失败的对话保留旧进度、下次重试；全部失败时不推进进度；待确认候选不阻塞每日整理提醒；无变化 PATCH 不写历史。
 - **隐私**：不包含任何个人项目数据、阶段默认词或本机文档服务依赖；状态与配置都在用户自己的 `$DSH_HOME`。

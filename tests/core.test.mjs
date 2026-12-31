@@ -1159,3 +1159,120 @@ test('auto-discovery matches mixed names and avoids short ASCII substring false 
     rmSync(tmp, { recursive: true, force: true })
   }
 })
+
+test('user-designated project folders scan recursively, import related files, and can be removed', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-project-folders-'))
+  const root = path.join(tmp, '资料')
+  const projectDir = path.join(root, '乳铁蛋白项目')
+  const experimentDir = path.join(projectDir, '实验')
+  const archiveDir = path.join(projectDir, 'archive')
+  const unrelatedDir = path.join(root, '其他资料')
+  const nodeModules = path.join(projectDir, 'node_modules')
+  for (const dir of [projectDir, experimentDir, archiveDir, unrelatedDir, nodeModules]) mkdirSync(dir, { recursive: true })
+  writeFileSync(path.join(root, '乳铁蛋白_方案.md'), '# plan')
+  writeFileSync(path.join(root, '乳铁蛋白同源_workflow.py'), 'print("x")\n')
+  writeFileSync(path.join(experimentDir, '原始记录.xlsx'), 'x')
+  writeFileSync(path.join(archiveDir, '旧版说明.pdf'), 'x')
+  writeFileSync(path.join(projectDir, 'bLF_summary.csv'), 'a,b\n1,2')
+  writeFileSync(path.join(projectDir, 'AGENTS.md'), 'skip')
+  writeFileSync(path.join(projectDir, 'README.md'), 'skip')
+  writeFileSync(path.join(projectDir, 'notes.bin'), 'skip')
+  writeFileSync(path.join(nodeModules, '乳铁蛋白_ignored.md'), 'skip')
+  writeFileSync(path.join(unrelatedDir, '计划.docx'), 'skip')
+
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const service = new WorkbenchService({ store, sessionQuery: { async listSessions() { return [] } } })
+  try {
+    const project = await service.createProject({ name: '乳铁蛋白', tags: ['bLF'], type: 'research' })
+    await assert.rejects(() => service.addProjectFolder(project.id, 'relative/path'), /绝对路径/)
+    await assert.rejects(() => service.addProjectFolder(project.id, path.join(tmp, 'missing-dir')), /文件夹不存在/)
+
+    const added = await service.addProjectFolder(project.id, root)
+    assert.equal(added.added, true)
+    assert.equal(added.scan.added, 5)
+    assert.equal(added.scan.matched, 5)
+    assert.ok(added.project.scanDirs.includes(root))
+    assert.equal(added.project.folderScan.added, 5)
+    assert.equal(added.project.folderScan.folders[0].error, '')
+    assert.ok(service.getAllowedRoots().includes(added.project.scanDirs[0]), 'user folder is openable')
+
+    const duplicate = await service.addProjectFolder(project.id, root)
+    assert.equal(duplicate.added, false)
+
+    const outputs = JSON.parse(readFileSync(path.join(tmp, 'outputs.v1.json'), 'utf8'))
+    const entry = outputs.projects.find((item) => item.projectId === project.id)
+    assert.ok(entry)
+    const names = entry.stages.flatMap((stage) => stage.links).map((file) => path.basename(file)).sort()
+    assert.deepEqual(names, ['bLF_summary.csv', '乳铁蛋白同源_workflow.py', '乳铁蛋白_方案.md', '原始记录.xlsx', '旧版说明.pdf'].sort())
+    assert.ok(entry.scanDirs.includes(root))
+    assert.ok(Object.keys(entry.classifications).length >= 5)
+
+    const again = await service.scanProjectFolders(project.id)
+    assert.equal(again.added, 0)
+    assert.equal(again.matched, 5)
+    assert.equal(again.scanned, 9)
+
+    const removed = await service.removeProjectFolder(project.id, root)
+    assert.equal(removed.removed, true)
+    assert.deepEqual(removed.project.scanDirs, [])
+    writeFileSync(path.join(root, '乳铁蛋白_新增.md'), 'new')
+    const afterRemove = await service.scanProjectFolders(project.id)
+    assert.equal(afterRemove.added, 0)
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('project folder scans never rewrite a manually curated outputs entry', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-project-folders-manual-'))
+  const folder = path.join(tmp, 'project-docs')
+  mkdirSync(folder, { recursive: true })
+  writeFileSync(path.join(folder, '受保护项目_报告.md'), '# report')
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const service = new WorkbenchService({ store, sessionQuery: { async listSessions() { return [] } } })
+  try {
+    const project = await service.createProject({ name: '受保护项目', type: 'research' })
+    const outputsFile = path.join(tmp, 'outputs.v1.json')
+    const manual = {
+      version: 1,
+      projects: [{
+        projectId: project.id,
+        code: project.code,
+        name: project.name,
+        stages: [{ name: '手工阶段', links: ['C:/manual/keep.md'], keywords: '' }],
+      }],
+    }
+    writeFileSync(outputsFile, JSON.stringify(manual, null, 2))
+    const before = readFileSync(outputsFile, 'utf8')
+    const added = await service.addProjectFolder(project.id, folder)
+    assert.equal(added.added, true)
+    assert.equal(added.scan.protected, true)
+    assert.equal(added.scan.added, 0)
+    assert.equal(readFileSync(outputsFile, 'utf8'), before)
+    assert.equal(store.state.projects.find((item) => item.id === project.id).folderScan.protected, true)
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('settings.scanDirs stores normalized folders and feeds automatic file discovery', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-settings-folders-'))
+  const scanRoot = path.join(tmp, 'global-exports')
+  mkdirSync(scanRoot, { recursive: true })
+  writeFileSync(path.join(scanRoot, '设置项目_计划.md'), '# plan')
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const service = new WorkbenchService({ store, sessionQuery: { async listSessions() { return [] } } })
+  try {
+    await service.updateSettings({ scanDirs: ['relative/path', scanRoot, scanRoot.replace(/\\/g, '/'), ''] })
+    assert.equal(store.state.settings.scanDirs.length, 1)
+    assert.equal(path.basename(store.state.settings.scanDirs[0]), 'global-exports')
+    assert.ok(service.getAllowedRoots().includes(store.state.settings.scanDirs[0]))
+    const project = await service.createProject({ name: '设置项目', type: 'research' })
+    await service.scan({ force: false })
+    const outputs = JSON.parse(readFileSync(path.join(tmp, 'outputs.v1.json'), 'utf8'))
+    const entry = outputs.projects.find((item) => item.projectId === project.id)
+    assert.ok(entry.stages.flatMap((stage) => stage.links).some((file) => file.endsWith('设置项目_计划.md')))
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
