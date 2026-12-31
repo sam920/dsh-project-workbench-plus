@@ -1328,3 +1328,157 @@ test('assigning a pending output stores a stage override without rewriting outpu
     rmSync(tmp, { recursive: true, force: true })
   }
 })
+
+test('removing a pending or staged output records an ignore rule and keeps it out of later folder scans', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-ignore-output-'))
+  const docs = path.join(tmp, 'docs')
+  mkdirSync(docs, { recursive: true })
+  const stagedV1 = path.join(docs, '忽略测试项目_误入_V1.md')
+  const stagedV2 = path.join(docs, '忽略测试项目_误入_V2.md')
+  const stagedKeep = path.join(docs, '忽略测试项目_保留_V1.md')
+  const pendingDrop = path.join(docs, '忽略测试项目_待删_V1.md')
+  const pendingKeep = path.join(docs, '忽略测试项目_留存_V1.md')
+  for (const file of [stagedV1, stagedV2, stagedKeep, pendingDrop, pendingKeep]) writeFileSync(file, '# doc')
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const service = new WorkbenchService({ store, sessionQuery: { async listSessions() { return [] } } })
+  try {
+    const project = await service.createProject({ name: '忽略测试项目', type: 'research' })
+    const outputsFile = path.join(tmp, 'outputs.v1.json')
+    const manual = {
+      version: 1,
+      projects: [{
+        projectId: project.id,
+        code: project.code,
+        name: project.name,
+        match: '忽略测试项目',
+        auto: true,
+        ignored: [],
+        stages: [{ name: '立项', keywords: '', links: [stagedV1, stagedV2, stagedKeep] }],
+      }],
+    }
+    writeFileSync(outputsFile, JSON.stringify(manual, null, 2))
+    const before = readFileSync(outputsFile, 'utf8')
+    const scan1 = await service.addProjectFolder(project.id, docs)
+    assert.equal(scan1.added, true)
+    assert.equal(scan1.scan.added, 2)
+    let fresh = store.state.projects.find((item) => item.id === project.id)
+    assert.deepEqual(
+      fresh.folderFiles.map((file) => path.basename(file.path)).sort(),
+      ['忽略测试项目_待删_V1.md', '忽略测试项目_留存_V1.md'].sort(),
+    )
+    await service.assignPendingOutput(project.id, {
+      path: pendingDrop,
+      title: '忽略测试项目_待删',
+      stage: '立项',
+    })
+    await assert.rejects(() => service.ignoreOutput(project.id, {}), /缺少要移除的文件/)
+
+    const staged = await service.ignoreOutput(project.id, {
+      path: stagedV1,
+      title: '忽略测试项目_误入',
+    })
+    assert.deepEqual(staged.keys, ['忽略测试项目_误入'])
+    const pending = await service.ignoreOutput(project.id, {
+      path: pendingDrop,
+      title: '忽略测试项目_待删',
+    })
+    assert.ok(pending.keys.includes('忽略测试项目_待删'))
+
+    fresh = store.state.projects.find((item) => item.id === project.id)
+    assert.ok(fresh.ignoredOutputs['忽略测试项目_误入'])
+    assert.ok(fresh.ignoredOutputs['忽略测试项目_待删'])
+    assert.equal(fresh.outputAssignments['忽略测试项目_待删'], undefined)
+    assert.ok(!fresh.folderFiles.some((file) => path.basename(file.path).includes('待删')))
+    assert.ok((fresh.journal || []).some((entry) => entry.summary.includes('移除并忽略产出') && entry.summary.includes('后续搜索不再收入')))
+    assert.ok((fresh.history || []).some((entry) => String(entry.summary || '').includes('移除产出并忽略')))
+    assert.equal(readFileSync(stagedV1, 'utf8'), '# doc', 'ignoring must not delete the file on disk')
+    assert.equal(readFileSync(outputsFile, 'utf8'), before, 'ignoring must not rewrite outputs.v1.json')
+
+    const again = await service.scanProjectFolders(project.id)
+    assert.equal(again.added, 0)
+    assert.equal(again.matched, 1)
+    fresh = store.state.projects.find((item) => item.id === project.id)
+    assert.deepEqual(
+      fresh.folderFiles.map((file) => path.basename(file.path)),
+      ['忽略测试项目_留存_V1.md'],
+    )
+    assert.equal(readFileSync(outputsFile, 'utf8'), before, 'rescans must not rewrite outputs.v1.json')
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('output stages can be added, renamed and deleted in state without rewriting outputs', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-stage-crud-'))
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const service = new WorkbenchService({ store, sessionQuery: { async listSessions() { return [] } } })
+  try {
+    const project = await service.createProject({ name: '环节管理测试', type: 'research' })
+    const outputsFile = path.join(tmp, 'outputs.v1.json')
+    const manual = {
+      version: 1,
+      projects: [{
+        projectId: project.id,
+        code: project.code,
+        name: project.name,
+        match: '环节管理测试',
+        auto: true,
+        ignored: [],
+        stages: [
+          { name: '阶段A', links: [], keywords: '' },
+          { name: '阶段B', links: [], keywords: '' },
+        ],
+      }],
+    }
+    writeFileSync(outputsFile, JSON.stringify(manual, null, 2))
+    const before = readFileSync(outputsFile, 'utf8')
+
+    await assert.rejects(() => service.addOutputStage(project.id, { name: '   ' }), /不能为空/)
+    await assert.rejects(() => service.addOutputStage(project.id, { name: '待归入' }), /保留名称/)
+    const added = await service.addOutputStage(project.id, { name: '新环节' })
+    assert.equal(added.restored, false)
+    assert.ok(added.stageKey.startsWith('stage-'))
+    await assert.rejects(() => service.addOutputStage(project.id, { name: '新环节' }), /环节已存在/)
+    let created = store.state.projects.find((item) => item.id === project.id)
+    assert.ok(created.outputAddedStages.some((item) => item.name === '新环节'))
+    assert.deepEqual(created.outputStageOrder, ['阶段A', '阶段B', added.stageKey], 'new stages append at the end')
+
+    await service.assignPendingOutput(project.id, { path: 'C:/tmp/报告_V1.pdf', title: '报告', stage: '新环节' })
+    const renamed = await service.renameOutputStage(project.id, { key: '阶段A', name: '阶段甲' })
+    assert.equal(renamed.from, '阶段A')
+    await assert.rejects(() => service.renameOutputStage(project.id, { key: '阶段B', name: '阶段甲' }), /环节已存在/)
+    await service.renameOutputStage(project.id, { key: added.stageKey, name: '新环节改名' })
+    await service.assignPendingOutput(project.id, { path: 'C:/tmp/报告2_V1.pdf', title: '报告2', stage: '阶段甲' })
+    await service.renameOutputStage(project.id, { key: '阶段A', name: '阶段甲2' })
+
+    let fresh = store.state.projects.find((item) => item.id === project.id)
+    assert.equal(fresh.outputStageRenames['阶段A'], '阶段甲2')
+    assert.ok(fresh.outputAddedStages.some((item) => item.id === added.stageKey && item.name === '新环节改名'))
+    assert.equal(fresh.outputAssignments['报告'].stage, '新环节改名')
+    assert.equal(fresh.outputAssignments['报告2'].stage, '阶段甲2')
+
+    await service.deleteOutputStage(project.id, { key: '阶段B' })
+    await service.deleteOutputStage(project.id, { key: added.stageKey })
+    fresh = store.state.projects.find((item) => item.id === project.id)
+    assert.deepEqual(fresh.outputHiddenStages, ['阶段B'])
+    assert.equal(fresh.outputAddedStages.length, 0)
+    assert.equal(fresh.outputAssignments['报告'], undefined)
+    assert.equal(fresh.outputAssignments['报告2'].stage, '阶段甲2')
+
+    const restored = await service.addOutputStage(project.id, { name: '阶段B' })
+    assert.equal(restored.restored, true)
+    assert.equal(restored.stageKey, '阶段B')
+    await assert.rejects(() => service.reorderOutputStages(project.id, { keys: ['不存在'] }), /缺少可排序的环节/)
+    const reordered = await service.reorderOutputStages(project.id, { keys: ['阶段B', '阶段A'] })
+    assert.deepEqual(reordered.keys, ['阶段B', '阶段A'])
+    fresh = store.state.projects.find((item) => item.id === project.id)
+    assert.deepEqual(fresh.outputHiddenStages, [])
+    assert.deepEqual(fresh.outputStageOrder, ['阶段B', '阶段A'])
+    assert.ok((fresh.journal || []).some((entry) => entry.summary.includes('重命名环节')))
+    assert.ok((fresh.journal || []).some((entry) => entry.summary.includes('删除环节')))
+    assert.ok((fresh.journal || []).some((entry) => entry.summary.includes('添加环节')))
+    assert.equal(readFileSync(outputsFile, 'utf8'), before, 'stage edits must not rewrite outputs.v1.json')
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})

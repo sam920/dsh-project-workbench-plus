@@ -2,14 +2,17 @@
 
 > **代码项目太多，全靠自己记忆会管不过来。**
 >
-> 本包是基于 [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) `0.2.0`（MIT）的独立增强分支，包名改为 `dsh-project-workbench-plus`、版本 `0.3.16`。与原作者无隶属关系；上游版权与许可见 [LICENSE](LICENSE)，修改说明见 [NOTICE.md](NOTICE.md)。English README: [README.en.md](README.en.md)。
+> 本包是基于 [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) `0.2.0`（MIT）的独立增强分支，包名改为 `dsh-project-workbench-plus`、版本 `0.3.17`。与原作者无隶属关系；上游版权与许可见 [LICENSE](LICENSE)，修改说明见 [NOTICE.md](NOTICE.md)。English README: [README.en.md](README.en.md)。
 
 **Project Workbench Plus（项目工作台增强版）** 聚焦四个核心功能：**项目档案、环节产出、项目脑图、项目专属对话**，并附带安全的本地文档直开。它住在 DeepSeek Harness 里：自检 DSH 对话，把正在推进的项目收成可打开、可接着做的项目档案（初衷、阶段、版本、近况、内容作品、发布记录）。
 
 ## 相比上游 0.2.0 增强了什么
 
 - **环节产出**：可选读取 `DSH_HOME/storages/project-workbench/outputs.v1.json`，按阶段（环节）列出交付文档、版本、待归入资料；文件点击通过同源 Host 接口交给系统默认程序打开（Windows `explorer.exe` / macOS `open` / Linux `xdg-open`），不再依赖外部文档服务或浏览器标签页。
-- **项目搜索文件夹（0.3.16）**：每个项目的「环节产出」页都有「项目搜索文件夹」面板，可添加 / 移除任意本地文件夹并立即扫描；点击「选择文件夹…」（或在输入框为空时点击「添加并扫描」）会打开系统原生文件夹选择框，选完自动填入并立即添加扫描，也支持直接粘贴绝对路径；系统递归查找与项目名称或标签相关的文件（文件名或子目录名匹配，项目同名文件夹内的支持文件全部纳入），支持文档、表格、演示、图片、媒体、压缩包、代码/Notebook、配置与科研数据格式（`.py`、`.js`、`.ts`、`.ipynb`、`.yaml`、`.pdb`、`.fasta`、`.fastq`、`.vcf`、`.parquet` 等），自动归入环节产出并按既有规则分类。跳过隐藏项、符号链接、依赖/构建/缓存/版本库目录；单项目单次最多纳入 300 个文件（按修改时间取最新）。手工维护的 `outputs.v1.json` 条目不会被改写：其文件夹发现结果保存在 `state.v1.json` 的 `project.folderFiles`，由只读导出器自动归入唯一命中环节关键词的环节（内存中归类，不改写配置），只有零个或多个环节都匹配时才进入「待归入」。若手工条目配置了 `match` 规则，则按该规则匹配并跳过已关联/已忽略的版本系列。提醒设置里还可配置对所有项目生效的「默认搜索文件夹」。「待归入」里的文件标题可点击，弹出环节选择框由用户选择归入哪个环节；选择结果保存在 `project.outputAssignments`，导出快照中移动到所选环节，仍不改写手工 `outputs.v1.json`。
+- **项目搜索文件夹（0.3.17）**：每个项目的「环节产出」页都有「项目搜索文件夹」面板，可添加 / 移除任意本地文件夹并立即扫描；点击「选择文件夹…」（或在输入框为空时点击「添加并扫描」）会打开系统原生文件夹选择框，选完自动填入并立即添加扫描，也支持直接粘贴绝对路径；系统递归查找与项目名称或标签相关的文件（文件名或子目录名匹配，项目同名文件夹内的支持文件全部纳入），支持文档、表格、演示、图片、媒体、压缩包、代码/Notebook、配置与科研数据格式（`.py`、`.js`、`.ts`、`.ipynb`、`.yaml`、`.pdb`、`.fasta`、`.fastq`、`.vcf`、`.parquet` 等），自动归入环节产出并按既有规则分类。跳过隐藏项、符号链接、依赖/构建/缓存/版本库目录；单项目单次最多纳入 300 个文件（按修改时间取最新）。手工维护的 `outputs.v1.json` 条目不会被改写：其文件夹发现结果保存在 `state.v1.json` 的 `project.folderFiles`，由只读导出器自动归入唯一命中环节关键词的环节（内存中归类，不改写配置），只有零个或多个环节都匹配时才进入「待归入」。若手工条目配置了 `match` 规则，则按该规则匹配并跳过已关联/已忽略的版本系列。提醒设置里还可配置对所有项目生效的「默认搜索文件夹」。「待归入」里的文件标题可点击，弹出环节选择框由用户选择归入哪个环节；选择结果保存在 `project.outputAssignments`，导出快照中移动到所选环节，仍不改写手工 `outputs.v1.json`。
+- **移除误入文档（0.3.17）**：「待归入」和「已归入」的每张产出卡片右侧都有删除按钮。点击后把该文档从工作台移除并记为忽略（保存在 `state.v1.json` 的 `project.ignoredOutputs`），立即从环节产出和待归入中消失；不改写手工 `outputs.v1.json`，也不删除磁盘上的原文件。后续文件夹扫描、自动发现、重新归类（含自动管理条目）和导出都不会再次收入它，同系列的历史版本一并隐藏。
+- **改归环节（0.3.17）**：在「环节产出」里双击已归入文档的标题，会弹出「重新选择所属环节」选择框（当前环节有标记），选择其他环节后条目立即移到新环节；结果同样只保存在 `project.outputAssignments`，不改写 `outputs.v1.json`，版本系列文件合并显示，「待归类」中的条目也可直接改归到正式环节。待归入文档仍保持单击标题选择环节。
+- **环节自由管理（0.3.17）**：在「环节产出」和「项目脑图」中都可以双击环节名称就地编辑、拖动左侧把手调整环节顺序、点右侧垃圾桶删除环节；「环节产出」底部与脑图顶部可添加新环节。所有改动保存在 `state.v1.json`（不改写手工 `outputs.v1.json`），两处共用同一快照自动联动；删除已有环节时其文档会移到「待归入」便于重新归入，重新添加同名环节可恢复原环节和文档。
 - **项目脑图**：每个项目都有「项目脑图」页签，由项目档案、环节产出、内容作品、资料素材、里程碑、下一步、风险、对话分支自动生成；可折叠、可点击打开本地文件/外链。
 - **项目专属对话**：项目详情右侧常驻内嵌对话栏，每个项目自动创建/复用属于自己的 DSH 会话（未分组的纯 `cwd` 会话，不会被 DSH 普通「新建会话」复用）；输入框保持空白，项目身份通过 Host 侧隐藏系统上下文注入，不会污染普通新对话。
 - **本地文档直开**：`POST /project-workbench/api/open-doc` 校验路径后用系统默认程序打开文件或目录。
@@ -23,10 +26,10 @@
 
 要求：DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1`（本包在 `0.3.0-rc.5` 上验证，并在本机 `0.4.0-rc.2` 上完成运行与回归）。纯 JavaScript Host + Web Client，外加一个**可选**的 Python 3 导出脚本（没有 Python 时仅「环节产出」为空，其余功能不受影响）。
 
-- npm：`dsh plugin add dsh-project-workbench-plus`（npm 与 GitHub Release 最新均为 `0.3.16`）。
-- GitHub Release 预构建包（最新已发布 0.3.16，无需 npm）：`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.16/dsh-project-workbench-plus-0.3.16.tgz`
-- GitHub 源码：`dsh plugin add github:sam920/dsh-project-workbench-plus`（main 为 0.3.16 源码）
-- 本地 tgz：在 DSH 的「插件」页选择 `dsh-project-workbench-plus-0.3.16.tgz`（或本地构建的 0.3.16 tgz）安装（desktop profile 由应用管理，请用应用内插件页）。
+- npm：`dsh plugin add dsh-project-workbench-plus`（npm 与 GitHub Release 最新均为 `0.3.17`）。
+- GitHub Release 预构建包（最新已发布 0.3.17，无需 npm）：`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.17/dsh-project-workbench-plus-0.3.17.tgz`
+- GitHub 源码：`dsh plugin add github:sam920/dsh-project-workbench-plus`（main 为 0.3.17 源码）
+- 本地 tgz：在 DSH 的「插件」页选择 `dsh-project-workbench-plus-0.3.17.tgz`（或本地构建的 0.3.17 tgz）安装（desktop profile 由应用管理，请用应用内插件页）。
 - 仓库地址：<https://github.com/sam920/dsh-project-workbench-plus>；问题反馈：<https://github.com/sam920/dsh-project-workbench-plus/issues>
 - 安装后重启/刷新 DSH；左侧栏出现「项目工作台」。
 

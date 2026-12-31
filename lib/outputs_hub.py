@@ -124,6 +124,31 @@ def note_path(raw_path):
         return str(raw_path).lower()
 
 
+def item_identity_keys(name="", paths=None):
+    """Keys used to match a pending/staged item against project ignore rules."""
+    keys = set()
+    if name:
+        text = str(name).strip()
+        if text:
+            keys.add(text.casefold())
+            keys.add(text.lstrip("@").casefold())
+    for raw in paths or []:
+        value = str(raw or "").strip()
+        if not value:
+            continue
+        keys.add(value.casefold())
+        keys.add(value.replace("\\", "/").casefold())
+        keys.add(note_path(value))
+        if value.startswith("@"):
+            keys.add(value[1:].casefold())
+        else:
+            try:
+                keys.add(family(Path(value))[0].casefold())
+            except Exception:
+                pass
+    return keys
+
+
 def family(path):
     m = re.fullmatch(r"(.+?)[_ -]?[vV](\d+(?:\.\d+)*)(?:_\d{8})?", path.stem)
     if m:
@@ -463,6 +488,7 @@ def snapshot_project(entry):
                 "classification": classification_for(files),
             })
         stages.append({
+            "key": str(st.get("name", "") or ""),
             "name": st.get("name", ""),
             "status": st.get("status", "") or "待梳理",
             "note": st.get("note", "") or "",
@@ -539,8 +565,7 @@ def build():
     out = []
     for wp, entry in chosen:
         if not isinstance(entry, dict):
-            out.append({"projectId": wp.get("id", ""), "code": wp.get("code", ""), "name": wp.get("name", ""), "stages": [], "pending": []})
-            continue
+            entry = {"stages": []}
         if not isinstance(entry.get("stages"), list):
             entry["stages"] = []
         assignments = {}
@@ -550,10 +575,34 @@ def build():
                 stage_name = value.get("stage") if isinstance(value, dict) else value
                 if isinstance(stage_name, str) and stage_name.strip():
                     assignments[str(key).casefold()] = stage_name.strip()
+        ignored_keys = set()
+        raw_ignored = wp.get("ignoredOutputs")
+        if isinstance(raw_ignored, dict):
+            for key in raw_ignored.keys():
+                if str(key).strip():
+                    ignored_keys.add(str(key).strip().casefold())
+        elif isinstance(raw_ignored, list):
+            for item in raw_ignored:
+                if isinstance(item, str) and item.strip():
+                    ignored_keys.add(item.strip().casefold())
+                elif isinstance(item, dict):
+                    ignored_keys.update(item_identity_keys(item.get("title", ""), [item.get("path", "")]))
+        def drop_ignored_links():
+            if not ignored_keys:
+                return
+            for stage in entry.get("stages", []):
+                if not isinstance(stage, dict) or not isinstance(stage.get("links"), list):
+                    continue
+                stage["links"] = [
+                    link for link in stage["links"]
+                    if not (item_identity_keys("", [link]) & ignored_keys)
+                ]
+        drop_ignored_links()
         try:
             discover(entry, apply=True)
         except Exception:
             pass
+        drop_ignored_links()
         # Folder-scan discoveries for manually curated entries live in state
         # (outputs.v1.json is never rewritten). Auto-file a file into its stage
         # in memory when exactly one stage keyword matches and auto filing is
@@ -602,6 +651,8 @@ def build():
                     continue
                 if title in ignored or ("@" + title) in ignored or pth.name in ignored:
                     continue
+                if item_identity_keys(title, [str(pth)]) & ignored_keys:
+                    continue
                 assigned_stage_name = (
                     assignments.get(fam_key)
                     or assignments.get(resolved)
@@ -634,6 +685,112 @@ def build():
                     folder_pending.append((str(pth), title))
 
         snap = snapshot_project(entry)
+        # Apply user stage layout overrides stored in state.v1.json. Manual
+        # outputs.v1.json is never rewritten: base stages can be renamed or
+        # hidden, added stages appear empty, and items of hidden stages are
+        # surfaced in pending so documents are never silently lost.
+        stage_renames = {}
+        raw_stage_renames = wp.get("outputStageRenames")
+        if isinstance(raw_stage_renames, dict):
+            for key, value in raw_stage_renames.items():
+                if str(key).strip() and isinstance(value, str) and value.strip():
+                    stage_renames[str(key)] = value.strip()
+        hidden_stage_keys = set()
+        raw_hidden_stages = wp.get("outputHiddenStages")
+        if isinstance(raw_hidden_stages, list):
+            for value in raw_hidden_stages:
+                if isinstance(value, str) and value.strip():
+                    hidden_stage_keys.add(value.strip())
+        visible_stages = []
+        moved_from_hidden = []
+        for stage in snap.get("stages", []) or []:
+            stage_key = str(stage.get("key") or stage.get("name") or "")
+            if stage_key in hidden_stage_keys:
+                moved_from_hidden.extend(stage.get("items", []) or [])
+                continue
+            if stage_key in stage_renames:
+                stage["name"] = stage_renames[stage_key]
+            visible_stages.append(stage)
+        if moved_from_hidden:
+            existing_paths = set()
+            for stage in visible_stages:
+                for item in stage.get("items", []) or []:
+                    for file in item.get("files", []) or []:
+                        file_path = str(file.get("path", "") or "")
+                        if file_path:
+                            existing_paths.add(note_path(file_path))
+            pending_list = snap.setdefault("pending", [])
+            for item in pending_list:
+                for file in item.get("files", []) or []:
+                    file_path = str(file.get("path", "") or "")
+                    if file_path:
+                        existing_paths.add(note_path(file_path))
+            for item in moved_from_hidden:
+                files = [
+                    file for file in (item.get("files", []) or [])
+                    if not file.get("path") or note_path(str(file.get("path"))) not in existing_paths
+                ]
+                if not files:
+                    continue
+                for file in files:
+                    file_path = str(file.get("path", "") or "")
+                    if file_path:
+                        existing_paths.add(note_path(file_path))
+                moved = dict(item)
+                moved["files"] = files
+                moved["pending"] = True
+                pending_list.append(moved)
+            snap["pending"] = pending_list
+        raw_added_stages = wp.get("outputAddedStages")
+        if isinstance(raw_added_stages, list):
+            existing_names = {str(stage.get("name", "")) for stage in visible_stages}
+            for raw_added in raw_added_stages:
+                if isinstance(raw_added, str):
+                    added_name = raw_added.strip()
+                    added_id = added_name
+                elif isinstance(raw_added, dict):
+                    added_name = str(raw_added.get("name", "") or "").strip()
+                    added_id = str(raw_added.get("id", "") or raw_added.get("key", "") or added_name).strip()
+                else:
+                    continue
+                if not added_name or added_name in existing_names:
+                    continue
+                visible_stages.append({
+                    "key": added_id or added_name,
+                    "name": added_name,
+                    "status": "待梳理",
+                    "note": "",
+                    "branches": [],
+                    "unread": 0,
+                    "items": [],
+                })
+                existing_names.add(added_name)
+        raw_stage_order = wp.get("outputStageOrder")
+        if isinstance(raw_stage_order, list):
+            order_keys = [
+                str(value).strip() for value in raw_stage_order
+                if isinstance(value, str) and value.strip()
+            ]
+            if order_keys:
+                rank = {}
+                for index, key in enumerate(order_keys):
+                    if key not in rank:
+                        rank[key] = index
+                indexed_stages = list(enumerate(visible_stages))
+                indexed_stages.sort(key=lambda pair: (
+                    rank.get(str(pair[1].get("key") or pair[1].get("name") or ""), len(order_keys)),
+                    pair[0],
+                ))
+                visible_stages = [stage for _, stage in indexed_stages]
+        snap["stages"] = visible_stages
+        if ignored_keys and snap.get("pending"):
+            snap["pending"] = [
+                item for item in snap["pending"]
+                if not (item_identity_keys(
+                    item.get("name", ""),
+                    [file.get("path", "") for file in item.get("files", [])],
+                ) & ignored_keys)
+            ]
         if assignments and snap.get("pending"):
             stage_by_name = {stage.get("name"): stage for stage in snap.get("stages", [])}
             remaining_pending = []
@@ -675,6 +832,53 @@ def build():
                     "classification": item.get("classification"),
                 })
             snap["pending"] = remaining_pending
+        if assignments and snap.get("stages"):
+            # Reassign already-filed items in memory (outputs.v1.json is never
+            # rewritten). Matching uses the same family/path keys as pending
+            # assignments; moving an item merges files with an existing item of
+            # the same name in the target stage.
+            stage_by_name = {stage.get("name"): stage for stage in snap.get("stages", [])}
+            for stage in snap.get("stages", []):
+                remaining_items = []
+                for item in list(stage.get("items", []) or []):
+                    candidates = {str(item.get("name", "")).casefold()}
+                    for file in item.get("files", []):
+                        file_path = str(file.get("path", ""))
+                        if not file_path:
+                            continue
+                        candidates.add(note_path(file_path))
+                        candidates.add(file_path.replace("\\", "/").lower())
+                        try:
+                            candidates.add(family(Path(file_path))[0].casefold())
+                        except Exception:
+                            pass
+                    target_name = next((assignments[key] for key in candidates if key in assignments), "")
+                    target_stage = stage_by_name.get(target_name)
+                    if target_stage is None or target_stage is stage:
+                        remaining_items.append(item)
+                        continue
+                    existing = next(
+                        (
+                            other for other in target_stage.get("items", [])
+                            if isinstance(other, dict) and other.get("name") == item.get("name")
+                        ),
+                        None,
+                    )
+                    if existing is not None:
+                        existing_paths = {
+                            note_path(f.get("path", ""))
+                            for f in existing.get("files", []) if f.get("path")
+                        }
+                        for f in item.get("files", []):
+                            fp = f.get("path", "")
+                            if fp and note_path(fp) not in existing_paths:
+                                existing.setdefault("files", []).append(f)
+                                existing_paths.add(note_path(fp))
+                    else:
+                        target_stage.setdefault("items", []).append(item)
+                stage["items"] = remaining_items
+            for stage in snap.get("stages", []):
+                stage["unread"] = sum(int(i.get("unread") or 0) for i in stage.get("items", []) or [])
         if folder_pending:
             pending = snap.get("pending", [])
             existing_paths = set()

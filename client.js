@@ -206,7 +206,7 @@ window.__ModuleLoader__.load({
     " · 已归档": " · Archived",
     "对话分支": "Conversation branches",
     "{0} 个对话": "{0} chats",
-    "由项目档案、环节产出、内容作品、资料与素材自动生成；点击分支展开 / 收起，点击文档节点用本机默认程序打开。": "Generated automatically from the project record, stage outputs, content works, and assets; click a branch to expand/collapse, or click a document node to open it with your default app.",
+    "由项目档案、环节产出、内容作品、资料与素材自动生成；点击分支展开 / 收起，点击文档节点用本机默认程序打开。双击环节名称可编辑，拖动左侧把手调整环节顺序，环节右侧可删除。": "Generated automatically from the project record, stage outputs, content works, and assets; click a branch to expand/collapse, or click a document node to open it with your default app. Double-click a stage name to edit it, drag the handle on the left to reorder stages, or use the trash button on the right to delete a stage.",
     "全部展开": "Expand all",
     "全部收起": "Collapse all",
     " · 含环节产出": " · incl. stage outputs",
@@ -821,7 +821,7 @@ window.__ModuleLoader__.load({
     "重新扫描项目搜索文件夹": "Rescan the project's search folders",
     "搜索文件夹绝对路径": "Absolute path of the search folder",
     "添加中…": "Adding…",
-    "已自动发现、但尚未唯一匹配到环节的新文档；点击文件标题选择要归入的环节，也可直接打开查看。": "New documents discovered but not uniquely matched to a stage; click the document title to choose a stage, or open to view.",
+    "已自动发现、但尚未唯一匹配到环节的新文档；点击文件标题选择要归入的环节，也可直接打开查看。误入的文档可点右侧删除，移除后下次搜索不再收入。": "New documents discovered but not uniquely matched to a stage; click the document title to choose a stage, or open to view. Use the delete button on the right to remove unwanted entries; removed entries will not be re-imported by future searches.",
     "点击选择要归入的环节": "Click to choose a stage",
     "选择归入环节": "Choose a stage",
     "ASSIGN OUTPUT / 待归入": "ASSIGN OUTPUT / Pending",
@@ -833,6 +833,33 @@ window.__ModuleLoader__.load({
     "归入失败": "Failed to file",
     "已归入「{0}」": "Filed under “{0}”",
     "只会记录到工作台状态，不会改写你的 outputs.v1.json。": "This is stored in workbench state only; your outputs.v1.json is not rewritten.",
+    "双击已归入文档的标题，可以重新选择它所属的环节。": "Double-click an already-filed document's title to choose a different stage.",
+    "双击重新选择所属环节": "Double-click to choose a different stage",
+    "重新选择所属环节": "Choose a different stage",
+    "REASSIGN OUTPUT / 已归入": "REASSIGN OUTPUT / Filed",
+    "把「{0}」从「{1}」改归到哪个环节？": "Move “{0}” from “{1}” to which stage?",
+    "当前": "Current",
+    "已改归「{0}」": "Moved to “{0}”",
+    "仍在「{0}」": "Still in “{0}”",
+    "移除并忽略（下次不再收入）": "Remove and ignore (won't be re-imported)",
+    "移除中…": "Removing…",
+    "已移除「{0}」，后续搜索不再收入": "Removed “{0}”; future searches will not re-import it",
+    "双击环节名称可编辑；拖动左侧把手调整顺序，右侧可删除，页面底部可添加新环节。": "Double-click a stage name to edit it; drag the handle on the left to reorder stages, use the trash button on the right to delete a stage, or add a new stage at the bottom.",
+    "拖动调整环节顺序": "Drag to reorder stages",
+    "已调整环节顺序": "Stage order updated",
+    "调整顺序失败": "Failed to reorder stages",
+    "环节名称": "Stage name",
+    "删除环节": "Delete stage",
+    "删除中…": "Deleting…",
+    "删除失败": "Delete failed",
+    "添加环节": "Add stage",
+    "新环节名称": "New stage name",
+    "请输入环节名称": "Please enter a stage name",
+    "缺少要删除的环节": "Missing stage to delete",
+    "环节已重命名为「{0}」": "Stage renamed to “{0}”",
+    "已添加环节「{0}」": "Added stage “{0}”",
+    "已删除环节「{0}」": "Deleted stage “{0}”",
+    "已删除环节「{0}」，其中 {1} 项产出已移至待归入": "Deleted stage “{0}”; {1} outputs moved to pending",
     "选择文件夹…": "Choose folder…",
     "选择中…": "Choosing…",
     "打开系统文件夹选择框": "Open the system folder picker",
@@ -1323,6 +1350,10 @@ window.__ModuleLoader__.load({
   .pw-hub-ftype { font-weight:700; color:var(--pw-accent); }
   .pw-hub-open { flex:none; display:inline-flex; align-items:center; gap:4px; padding:4px 8px; background:var(--pw-ink); color:var(--pw-paper); text-decoration:none; font-family:var(--pw-mono); font-size:9.5px; font-weight:650; white-space:nowrap; }
   .pw-hub-open:hover { background:var(--pw-accent); }
+  .pw-hub-item-actions { flex:none; display:flex; align-items:center; gap:5px; }
+  .pw-hub-remove { flex:none; display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:26px; padding:0 5px; border:1px solid var(--pw-line); background:var(--pw-paper); color:var(--pw-muted); font-family:var(--pw-mono); font-size:9px; cursor:pointer; }
+  .pw-hub-remove:hover:not(:disabled) { border-color:var(--pw-danger); color:var(--pw-danger); }
+  .pw-hub-remove:disabled { opacity:.5; cursor:default; }
   .pw-hub-dead { color:var(--pw-danger); font-family:var(--pw-mono); font-size:9.5px; }
   .pw-hub-extra { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
   .pw-hub-mini { font-family:var(--pw-mono); font-size:9px; color:var(--pw-muted); text-decoration:none; padding:2px 5px; background:var(--pw-paper); border:1px solid var(--pw-line); }
@@ -1332,6 +1363,22 @@ window.__ModuleLoader__.load({
   .pw-hub-pick { display:inline-flex; align-items:center; gap:5px; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
   .pw-hub-pick:hover { color:var(--pw-accent); text-decoration:underline; }
   .pw-hub-pick svg { flex:none; opacity:.65; }
+  .pw-hub-reassign { cursor:pointer; }
+  .pw-hub-reassign:hover .pw-hub-item-title { color:var(--pw-accent); }
+  .pw-hub-reassign-hint { margin: 2px 0 0; }
+  .pw-hub-stage-del { flex:none; display:inline-flex; align-items:center; justify-content:center; min-width:24px; height:24px; padding:0 5px; border:1px solid var(--pw-line); background:var(--pw-paper); color:var(--pw-muted); font-family:var(--pw-mono); font-size:9px; cursor:pointer; }
+  .pw-hub-stage-del:hover:not(:disabled) { border-color:var(--pw-danger); color:var(--pw-danger); }
+  .pw-hub-stage-del:disabled { opacity:.5; cursor:default; }
+  .pw-hub-stage-head .pw-inline-editor { max-width:320px; min-height:26px; padding:2px 6px; font-size:14px; }
+  .pw-hub-add-stage { margin-top:14px; padding-top:10px; border-top:1px solid var(--pw-line); }
+  .pw-hub-add-stage .pw-inline-add { margin-top:8px; max-width:420px; }
+  .pw-drag-handle { flex:none; cursor:grab; user-select:none; color:var(--pw-muted); font-family:var(--pw-mono); font-size:11px; line-height:1; padding:2px 3px; letter-spacing:-2px; }
+  .pw-drag-handle:hover { color:var(--pw-accent); }
+  .pw-drag-handle:active { cursor:grabbing; }
+  .pw-hub-stage.is-drag-over, .pw-hm-joint.is-drag-over { outline:2px dashed var(--pw-accent); outline-offset:-2px; }
+  .pw-hm-drag { font-size:10px; padding:0 2px; }
+  .pw-assign-stage.is-current { border-color:var(--pw-accent); background:var(--pw-soft-accent); }
+  .pw-assign-current { padding:1px 5px; background:var(--pw-accent); color:var(--pw-on-accent); font-family:var(--pw-mono); font-size:9px; }
   .pw-assign-list { display:flex; flex-direction:column; gap:6px; }
   .pw-assign-stage { display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px; border:1px solid var(--pw-line); background:var(--pw-paper); color:var(--pw-ink); font:inherit; text-align:left; cursor:pointer; }
   .pw-assign-stage:hover:not(:disabled) { border-color:var(--pw-accent); background:var(--pw-soft-accent); }
@@ -1343,6 +1390,16 @@ window.__ModuleLoader__.load({
   .pw-assign-hint { margin:10px 0 0; color:var(--pw-muted); font-size:11px; line-height:1.6; }
   .pw-hm-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; color:var(--pw-muted); font-size:11.5px; }
   .pw-hm-actions { display:inline-flex; gap:4px; }
+  .pw-hm-actions .pw-hm-add-input { width:150px; min-height:27px; padding:3px 7px; font-size:11px; }
+  .pw-hm-joint--stage { cursor:pointer; text-align:left; font:inherit; }
+  .pw-hm-joint-head { display:flex; align-items:center; gap:5px; width:100%; }
+  .pw-hm-toggle-label { flex:none; white-space:nowrap; }
+  .pw-hm-stage-name { flex:1; min-width:0; font-size:12.5px; font-weight:650; line-height:1.35; word-break:break-word; }
+  .pw-hm-stage-name.pw-inline-editor { width:auto; min-width:60px; min-height:22px; padding:1px 5px; font-size:12px; }
+  .pw-hm-stage-del { flex:none; display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; padding:0; border:1px solid var(--pw-line); background:var(--pw-paper); color:var(--pw-muted); cursor:pointer; }
+  .pw-hm-stage-del:hover:not(:disabled) { border-color:var(--pw-danger); color:var(--pw-danger); }
+  .pw-hm-stage-del:disabled { opacity:.5; cursor:default; }
+  .pw-hm-stage-del-busy { font-family:var(--pw-mono); font-size:8px; }
   .pw-hm-canvas { overflow:auto; max-height:70vh; padding:16px 14px 20px; background:radial-gradient(var(--pw-line) 1px, transparent 1px) 0 0 / 18px 18px, var(--pw-paper); border:1px solid var(--pw-line); }
   .pw-hm-tree, .pw-hm-twig { display:flex; align-items:center; width:max-content; }
   .pw-hm-root { display:flex; flex-direction:column; gap:4px; width:172px; flex:none; padding:15px 16px; background:var(--pw-ink); color:var(--pw-paper); }
@@ -1574,42 +1631,64 @@ window.__ModuleLoader__.load({
     const store = {
       snapshot: null, catalog: null, rawCatalog: null, view: { state: null, catalog: EMPTY_CATALOG, error: null },
       error: null, loading: false, started: false,
-      listeners: new Set(), timer: null, inFlight: null,
+      listeners: new Set(), timer: null, inFlight: null, refreshToken: 0,
       // Components read the snapshot as `store.state`; keep one source of truth
       // so both the hook and the visible slot render the same fetched object.
       get state() { return this.snapshot },
       subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn) },
       emit() { this.view = { state: this.snapshot, catalog: this.catalog || EMPTY_CATALOG, error: this.error }; for (const fn of [...this.listeners]) { try { fn() } catch { /* one view must not block others */ } } },
-      async refresh() {
-        if (this.inFlight) return this.inFlight
-        this.inFlight = (async () => {
+      async refresh(options = {}) {
+        if (this.inFlight && !options.force) return this.inFlight
+        const token = (this.refreshToken = (this.refreshToken || 0) + 1)
+        const request = (async () => {
           const controller = new AbortController()
           const timer = setTimeout(() => controller.abort(), 30000)
           try {
             const response = await fetch(`${API}/state`, { credentials: 'same-origin', headers: { accept: 'application/json' }, signal: controller.signal })
             const data = await response.json().catch(() => null)
             if (!response.ok || !data || !data.ok) throw new Error(data?.error?.message || T`读取工作台失败（${response.status}）`)
+            if (token !== this.refreshToken) return
             this.snapshot = data.state
             if (data.catalog) { this.rawCatalog = data.catalog; this.catalog = localizeCatalog(data.catalog) }
             else if (!this.catalog && this.rawCatalog) this.catalog = localizeCatalog(this.rawCatalog)
             this.error = null
           } catch (error) {
+            if (token !== this.refreshToken) return
             this.error = error?.name === 'AbortError'
               ? T('读取工作台超时（30 秒）。请确认本地工作台服务仍在运行，再点「重新读取」。')
               : String(error?.message || error || T('无法连接项目工作台'))
           } finally {
             clearTimeout(timer)
-            this.inFlight = null
-            this.emit()
+            if (this.inFlight === request) this.inFlight = null
+            if (token === this.refreshToken) this.emit()
           }
         })()
-        return this.inFlight
+        this.inFlight = request
+        return request
       },
       acceptState(state, catalog) {
         if (state) this.snapshot = state
         if (catalog) { this.rawCatalog = catalog; this.catalog = localizeCatalog(catalog) }
         this.error = null
         this.emit()
+      },
+      applyStageOrder(projectId, keys) {
+        const snapshot = this.snapshot
+        if (!snapshot || !snapshot.hub || !Array.isArray(snapshot.hub.projects)) return
+        const rank = new Map((Array.isArray(keys) ? keys : []).map((key, index) => [String(key), index]))
+        const projects = snapshot.hub.projects.map((hubProject) => {
+          if (!hubProject || String(hubProject.projectId || '') !== String(projectId)) return hubProject
+          const stages = Array.isArray(hubProject.stages) ? hubProject.stages.slice() : []
+          stages.sort((a, b) => {
+            const ka = String((a && (a.key || a.name)) || '')
+            const kb = String((b && (b.key || b.name)) || '')
+            const ra = rank.has(ka) ? rank.get(ka) : Number.MAX_SAFE_INTEGER
+            const rb = rank.has(kb) ? rank.get(kb) : Number.MAX_SAFE_INTEGER
+            return ra - rb
+          })
+          return { ...hubProject, stages }
+        })
+        this.acceptState({ ...snapshot, hub: { ...snapshot.hub, projects } })
       },
       start() {
         if (this.started) return
@@ -1666,15 +1745,16 @@ window.__ModuleLoader__.load({
     }
 
     async function apiRequest(path, options = {}) {
+      const { skipRefresh = false, ...fetchOptions } = options
       const response = await fetch(`${API}${path}`, {
         credentials: 'same-origin',
-        ...options,
-        headers: { accept: 'application/json', ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) },
+        ...fetchOptions,
+        headers: { accept: 'application/json', ...(fetchOptions.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(fetchOptions.headers || {}) },
       })
       const data = await response.json().catch(() => null)
       if (!response.ok || !data || !data.ok) throw new Error(data?.error?.message || T`请求失败（${response.status}）`)
       if (data.state) store.acceptState(data.state)
-      else await store.refresh()
+      else if (!skipRefresh) await store.refresh({ force: true })
       return data
     }
     function post(path, body) {
@@ -2315,7 +2395,53 @@ window.__ModuleLoader__.load({
         h('p', { className: 'pw-folder-hint' }, T('匹配规则：优先使用环节产出配置里的 match 规则；没有配置时按项目名称/标签匹配文件名或子目录名，与项目同名的文件夹内支持文件全部纳入。跳过隐藏目录、依赖/缓存/版本库和符号链接；单个项目单次最多纳入 300 个相关文件。')))
     }
 
-    function PendingAssignModal({ projectId, item, onClose }) {
+    async function renameStageApi(projectId, stageKey, name) {
+      await post(`/projects/${encodeURIComponent(projectId)}/stages/rename`, { key: stageKey, name })
+      uiStore.notify(T`环节已重命名为「${name}」`, 'success')
+      return true
+    }
+
+    async function deleteStageApi(projectId, stage, itemCount) {
+      const key = stage && (stage.key || stage.name) ? String(stage.key || stage.name) : ''
+      if (!key) throw new Error(T('缺少要删除的环节'))
+      await post(`/projects/${encodeURIComponent(projectId)}/stages/delete`, { key, name: stage.name })
+      const count = Number(itemCount) || 0
+      uiStore.notify(count > 0
+        ? T`已删除环节「${stage.name}」，其中 ${count} 项产出已移至待归入`
+        : T`已删除环节「${stage.name}」`, 'success')
+    }
+
+    async function addStageApi(projectId, name) {
+      const clean = String(name || '').replace(/\s+/g, ' ').trim()
+      if (!clean) throw new Error(T('请输入环节名称'))
+      await post(`/projects/${encodeURIComponent(projectId)}/stages/add`, { name: clean })
+      uiStore.notify(T`已添加环节「${clean}」`, 'success')
+      return clean
+    }
+
+    let stageReorderQueue = Promise.resolve()
+    function reorderStageApi(projectId, keys) {
+      const ordered = [...keys]
+      store.applyStageOrder(projectId, ordered)
+      uiStore.notify(T('已调整环节顺序'), 'success')
+      const request = async () => {
+        try {
+          await apiRequest(`/projects/${encodeURIComponent(projectId)}/stages/reorder`, {
+            method: 'POST',
+            body: JSON.stringify({ keys: ordered }),
+            skipRefresh: true,
+          })
+          void store.refresh({ force: true })
+        } catch (error) {
+          uiStore.notify(String(error?.message || error || T('调整顺序失败')), 'error')
+          void store.refresh({ force: true })
+        }
+      }
+      stageReorderQueue = stageReorderQueue.catch(() => {}).then(request)
+      return stageReorderQueue
+    }
+
+    function PendingAssignModal({ projectId, item, currentStage, onClose }) {
       const [busyStage, setBusyStage] = useState('')
       const [error, setError] = useState('')
       const { state } = useStore()
@@ -2323,9 +2449,16 @@ window.__ModuleLoader__.load({
       const hub = project ? hubProjectFor(state, project) : null
       const stages = safeArray(hub && hub.stages)
       const main = safeArray(item && item.files)[0] || null
-      const options = safeArray(stages).filter(stage => stage && stage.name && stage.name !== '待归类')
+      const options = safeArray(stages).filter(stage => stage && stage.name && stage.name !== '待归类' && stage.key !== '待归类')
+      const reassign = Boolean(currentStage)
+      const itemName = item && item.name ? item.name : T('未命名文档')
       async function choose(stage) {
         if (busyStage) return
+        if (reassign && stage.name === currentStage) {
+          uiStore.notify(T`仍在「${stage.name}」`, 'info')
+          onClose()
+          return
+        }
         setBusyStage(stage.name)
         setError('')
         try {
@@ -2334,7 +2467,7 @@ window.__ModuleLoader__.load({
             title: item && item.name ? item.name : '',
             stage: stage.name,
           })
-          uiStore.notify(T`已归入「${stage.name}」`, 'success')
+          uiStore.notify(reassign ? T`已改归「${stage.name}」` : T`已归入「${stage.name}」`, 'success')
           onClose()
         } catch (err) {
           const message = String(err?.message || err || T('归入失败'))
@@ -2344,19 +2477,22 @@ window.__ModuleLoader__.load({
         }
       }
       return h(ModalFrame, {
-        title: T('选择归入环节'),
-        kicker: T('ASSIGN OUTPUT / 待归入'),
+        title: reassign ? T('重新选择所属环节') : T('选择归入环节'),
+        kicker: reassign ? T('REASSIGN OUTPUT / 已归入') : T('ASSIGN OUTPUT / 待归入'),
         size: 'compact',
-        description: T`把「${item && item.name ? item.name : T('未命名文档')}」归入哪个环节？`,
+        description: reassign
+          ? T`把「${itemName}」从「${currentStage}」改归到哪个环节？`
+          : T`把「${itemName}」归入哪个环节？`,
         onClose: () => { if (!busyStage) onClose() },
         footer: h('button', { type: 'button', className: 'pw-btn pw-btn--ghost', disabled: Boolean(busyStage), onClick: onClose }, T('取消')),
       },
       h('div', { className: 'pw-assign-list' },
         options.length === 0 && h('p', { className: 'pw-empty-copy' }, T('这个项目还没有可归入的环节。')),
         options.map(stage => h('button', {
-          key: stage.name, type: 'button', className: 'pw-assign-stage', disabled: Boolean(busyStage), onClick: () => choose(stage),
+          key: stage.name, type: 'button', className: `pw-assign-stage${reassign && stage.name === currentStage ? ' is-current' : ''}`, disabled: Boolean(busyStage), onClick: () => choose(stage),
         },
           h('span', { className: 'pw-assign-stage-name' }, stage.name),
+          reassign && stage.name === currentStage ? h('span', { className: 'pw-assign-current' }, T('当前')) : null,
           h('span', { className: 'pw-assign-stage-meta' }, T`${safeArray(stage.items).length} 项产出`),
           busyStage === stage.name ? h('span', { className: 'pw-assign-stage-busy' }, T('归入中…')) : h(Icon, { name: 'arrow', size: 13 })))),
       error && h('p', { className: 'pw-assign-error', role: 'alert' }, error),
@@ -2364,13 +2500,98 @@ window.__ModuleLoader__.load({
     }
 
     function HubTab({ project, state }) {
+      const [removing, setRemoving] = useState('')
+      const [stageDeleting, setStageDeleting] = useState('')
+      const [newStageName, setNewStageName] = useState('')
+      const [addingStage, setAddingStage] = useState(false)
+      const [dragStage, setDragStage] = useState('')
+      const [dragOverStage, setDragOverStage] = useState('')
+      const [reorderingStages, setReorderingStages] = useState(false)
       const hub = hubProjectFor(state, project)
+      const itemKey = (it) => {
+        const main = safeArray(it && it.files)[0] || null
+        return `${it && it.name ? it.name : ''}|${main && main.path ? main.path : ''}`
+      }
+      async function removeOutput(it) {
+        const all = safeArray(it && it.files)
+        const main = all[0] || null
+        const title = it && it.name ? it.name : (main && main.name ? main.name : '')
+        const path = main && main.path ? main.path : ''
+        const key = itemKey(it)
+        if (removing) return
+        setRemoving(key)
+        try {
+          await post(`/projects/${encodeURIComponent(project.id)}/ignore-output`, { path, title })
+          uiStore.notify(T`已移除「${title || T('未命名文档')}」，后续搜索不再收入`, 'success')
+        } catch (error) {
+          uiStore.notify(String(error?.message || error || T('移除失败')), 'error')
+        }
+        setRemoving('')
+      }
+      const stageKeyOf = (st) => (st && (st.key || st.name) ? String(st.key || st.name) : '')
+      async function handleDeleteStage(st) {
+        const key = stageKeyOf(st)
+        if (!key || stageDeleting) return
+        const count = safeArray(st.items).length
+        setStageDeleting(key)
+        try {
+          await deleteStageApi(project.id, { key, name: st.name }, count)
+        } catch (error) {
+          uiStore.notify(String(error?.message || error || T('删除失败')), 'error')
+        }
+        setStageDeleting('')
+      }
+      async function handleAddStage() {
+        const name = newStageName.trim()
+        if (!name || addingStage) return
+        setAddingStage(true)
+        try {
+          await addStageApi(project.id, name)
+          setNewStageName('')
+        } catch (error) {
+          uiStore.notify(String(error?.message || error || T('添加失败')), 'error')
+        }
+        setAddingStage(false)
+      }
+      async function moveStageTo(sourceKey, targetKey) {
+        if (!sourceKey || !targetKey || sourceKey === targetKey || reorderingStages) return
+        const keys = safeArray(hub && hub.stages).map(stageKeyOf).filter(Boolean)
+        const from = keys.indexOf(sourceKey)
+        const to = keys.indexOf(targetKey)
+        if (from < 0 || to < 0 || from === to) return
+        const next = keys.slice()
+        const [moved] = next.splice(from, 1)
+        next.splice(to, 0, moved)
+        setReorderingStages(true)
+        try {
+          await reorderStageApi(project.id, next)
+        } catch (error) {
+          uiStore.notify(String(error?.message || error || T('调整顺序失败')), 'error')
+        }
+        setReorderingStages(false)
+      }
+      const addStageBar = h('section', { className: 'pw-hub-stage pw-hub-add-stage' },
+        h('div', { className: 'pw-hub-stage-head' },
+          h('span', { className: 'pw-hub-num' }, '＋'),
+          h('h3', { className: 'pw-hub-stage-name' }, T('添加环节'))),
+        h('div', { className: 'pw-inline-add' },
+          h('input', {
+            className: 'pw-input',
+            placeholder: T('新环节名称'),
+            value: newStageName,
+            disabled: addingStage,
+            onChange: (event) => setNewStageName(event.target.value),
+            onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); void handleAddStage() } },
+          }),
+          h('button', { type: 'button', className: 'pw-btn pw-btn--sm pw-btn--primary', disabled: addingStage || !newStageName.trim(), onClick: () => { void handleAddStage() } },
+            addingStage ? T('添加中…') : T('添加环节'))))
       const empty = !hub || (safeArray(hub.stages).length === 0 && safeArray(hub.pending).length === 0)
       const foldersPanel = h(ProjectFoldersPanel, { project })
       if (empty) {
         return h('div', { className: 'pw-hub' },
           foldersPanel,
-          h('div', { className: 'pw-card' }, h(EmptyCopy, null, T('这个项目还没有环节产出。在项目对话里让助手扫描资料、建立环节并归入文档后，会显示在这里和「项目脑图」。'))))
+          h('div', { className: 'pw-card' }, h(EmptyCopy, null, T('这个项目还没有环节产出。在项目对话里让助手扫描资料、建立环节并归入文档后，会显示在这里和「项目脑图」。'))),
+          addStageBar)
       }
       const stats = hubStats(hub)
       const pending = safeArray(hub.pending)
@@ -2382,13 +2603,15 @@ window.__ModuleLoader__.load({
           h('div', { className: 'pw-hub-stat' }, h('b', null, String(stats.files).padStart(2, '0')), h('span', null, T('文件及目录'))),
           h('div', { className: 'pw-hub-stat is-warn' }, h('b', null, String(stats.empty).padStart(2, '0')), h('span', null, T('暂无材料的环节'))),
           h('div', { className: 'pw-hub-src' }, T('文档链接来自工作台环节产出'), hub.generatedAt ? T`快照 ${hub.generatedAt}` : '')),
+        h('p', { className: 'pw-hub-note pw-hub-reassign-hint' }, T('双击已归入文档的标题，可以重新选择它所属的环节。')),
+        h('p', { className: 'pw-hub-note pw-hub-reassign-hint' }, T('双击环节名称可编辑；拖动左侧把手调整顺序，右侧可删除，页面底部可添加新环节。')),
         pending.length > 0 && h('section', { className: 'pw-hub-stage' },
           h('div', { className: 'pw-hub-stage-head' },
             h('span', { className: 'pw-hub-num' }, '＋'),
             h('h3', { className: 'pw-hub-stage-name' }, T('待归入')),
             h(Chip, { tone: 'warn' }, T('待确认')),
             h('span', { className: 'pw-hub-count' }, T`${pending.length} 项新资料`)),
-          h('p', { className: 'pw-hub-note' }, T('已自动发现、但尚未唯一匹配到环节的新文档；点击文件标题选择要归入的环节，也可直接打开查看。')),
+            h('p', { className: 'pw-hub-note' }, T('已自动发现、但尚未唯一匹配到环节的新文档；点击文件标题选择要归入的环节，也可直接打开查看。误入的文档可点右侧删除，移除后下次搜索不再收入。')),
           h('div', { className: 'pw-hub-grid' }, pending.map((it, ii) => {
             const all = safeArray(it.files), main = all[0] || null
             return h('article', { key: ii, className: 'pw-hub-item' },
@@ -2396,15 +2619,67 @@ window.__ModuleLoader__.load({
                 h('div', { className: 'pw-hub-item-text' },
                   h('button', { type: 'button', className: 'pw-hub-item-title pw-hub-pick', title: T('点击选择要归入的环节'), onClick: () => uiStore.openModal({ type: 'assignOutput', projectId: project.id, item: it }) }, it.name, h(Icon, { name: 'arrow', size: 11 })),
                   h('div', { className: 'pw-hub-item-meta' }, main ? h(React.Fragment, null, h('span', { className: 'pw-hub-ftype' }, main.type), main.version ? h('span', null, `V${main.version}`) : null, main.date ? h('span', null, main.date) : null) : h('span', null, T('无可用文件')))),
-                main && (main.path || main.url) && h('a', { className: 'pw-hub-open', ...(main.path ? docPathProps(main.path) : docAnchorProps(main.url)), title: main.name }, T('打开 '), main.type, h(Icon, { name: 'external', size: 12 }))))
+                h('div', { className: 'pw-hub-item-actions' },
+                  main && (main.path || main.url) && h('a', { className: 'pw-hub-open', ...(main.path ? docPathProps(main.path) : docAnchorProps(main.url)), title: main.name }, T('打开 '), main.type, h(Icon, { name: 'external', size: 12 })),
+                  h('button', { type: 'button', className: 'pw-hub-remove', title: T('移除并忽略（下次不再收入）'), 'aria-label': T('移除并忽略（下次不再收入）'), disabled: Boolean(removing), onClick: () => removeOutput(it) }, removing === itemKey(it) ? T('移除中…') : h(Icon, { name: 'trash', size: 13 })))))
           }))),
-        safeArray(hub.stages).map((st, si) => h('section', { key: si, className: 'pw-hub-stage' },
+        safeArray(hub.stages).map((st, si) => h('section', {
+          key: si,
+          className: 'pw-hub-stage' + (dragOverStage && dragOverStage === stageKeyOf(st) ? ' is-drag-over' : ''),
+          onDragOver: (event) => {
+            const targetKey = stageKeyOf(st)
+            if (!dragStage || dragStage === targetKey) return
+            event.preventDefault()
+            if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+            if (dragOverStage !== targetKey) setDragOverStage(targetKey)
+          },
+          onDrop: (event) => {
+            event.preventDefault()
+            const targetKey = stageKeyOf(st)
+            const source = dragStage || (event.dataTransfer && event.dataTransfer.getData('text/plain')) || ''
+            setDragStage('')
+            setDragOverStage('')
+            if (source && source !== targetKey) void moveStageTo(source, targetKey)
+          },
+          onDragLeave: (event) => {
+            const targetKey = stageKeyOf(st)
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              setDragOverStage((current) => current === targetKey ? '' : current)
+            }
+          },
+        },
           h('div', { className: 'pw-hub-stage-head' },
+            h('span', {
+              className: 'pw-drag-handle',
+              draggable: !reorderingStages,
+              title: T('拖动调整环节顺序'),
+              'aria-label': T('拖动调整环节顺序'),
+              onClick: (event) => event.stopPropagation(),
+              onDragStart: (event) => {
+                const key = stageKeyOf(st)
+                event.stopPropagation()
+                if (event.dataTransfer) {
+                  event.dataTransfer.effectAllowed = 'move'
+                  event.dataTransfer.setData('text/plain', key)
+                }
+                setDragStage(key)
+              },
+              onDragEnd: () => { setDragStage(''); setDragOverStage('') },
+            }, '⋮⋮'),
             h('span', { className: 'pw-hub-num' }, String(si + 1).padStart(2, '0')),
-            h('h3', { className: 'pw-hub-stage-name' }, st.name),
+            h(InlineEditText, {
+              value: st.name,
+              as: 'h3',
+              className: 'pw-hub-stage-name pw-stage-inline',
+              ariaLabel: T('环节名称'),
+              disabled: stageDeleting === stageKeyOf(st),
+              onSave: (next) => renameStageApi(project.id, stageKeyOf(st), next),
+            }),
             h(Chip, { tone: String(st.status || '').startsWith('待') ? 'warn' : 'success' }, st.status || T('待梳理')),
             st.unread > 0 && h('span', { className: 'pw-hub-update' }, T`${st.unread} 条更新`),
-            h('span', { className: 'pw-hub-count' }, T`${safeArray(st.items).length} 项产出`)),
+            h('span', { className: 'pw-hub-count' }, T`${safeArray(st.items).length} 项产出`),
+            h('button', { type: 'button', className: 'pw-hub-stage-del', title: T('删除环节'), 'aria-label': T('删除环节'), disabled: stageDeleting === stageKeyOf(st), onClick: () => { void handleDeleteStage(st) } },
+              stageDeleting === stageKeyOf(st) ? T('删除中…') : h(Icon, { name: 'trash', size: 12 }))),
           st.note && h('p', { className: 'pw-hub-note' }, st.note),
           safeArray(st.items).length === 0
             ? h('p', { className: 'pw-hub-empty' }, T('这个环节尚未关联产出。'))
@@ -2416,7 +2691,15 @@ window.__ModuleLoader__.load({
                 const extra = shown.slice(1)
                 return h('article', { key: ii, className: 'pw-hub-item' },
                   h('div', { className: 'pw-hub-item-head' },
-                    h('div', { className: 'pw-hub-item-text' },
+                    h('div', {
+                      className: 'pw-hub-item-text pw-hub-reassign',
+                      title: T('双击重新选择所属环节'),
+                      onDoubleClick: (event) => {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        uiStore.openModal({ type: 'assignOutput', projectId: project.id, item: it, currentStage: st.name })
+                      },
+                    },
                       h('div', { className: 'pw-hub-item-title' }, it.name,
                         it.unread > 0 && h('span', { className: 'pw-hub-update' }, T`${it.unread} 条更新`),
                         it.missingLatest && h(Chip, { tone: 'warn' }, T`历史最高 V${it.highest} · 原件缺失`)),
@@ -2430,16 +2713,19 @@ window.__ModuleLoader__.load({
                             ? h('span', null, T('建议：{0}（{1}%）', it.classification.candidates[0].name, Math.round(Number(it.classification.candidates[0].confidence || 0) * 100)))
                             : null
                         ) : h('span', null, T('关联失效')))),
-                    main && (main.path || main.url)
-                      ? h('a', { className: 'pw-hub-open', ...(main.path ? docPathProps(main.path) : docAnchorProps(main.url)), title: main.name }, T('打开 '), main.type, h(Icon, { name: 'external', size: 12 }))
-                      : main ? h('span', { className: 'pw-hub-dead' }, T('不可打开')) : null),
+                    h('div', { className: 'pw-hub-item-actions' },
+                      main && (main.path || main.url)
+                        ? h('a', { className: 'pw-hub-open', ...(main.path ? docPathProps(main.path) : docAnchorProps(main.url)), title: main.name }, T('打开 '), main.type, h(Icon, { name: 'external', size: 12 }))
+                        : main ? h('span', { className: 'pw-hub-dead' }, T('不可打开')) : null,
+                      h('button', { type: 'button', className: 'pw-hub-remove', title: T('移除并忽略（下次不再收入）'), 'aria-label': T('移除并忽略（下次不再收入）'), disabled: Boolean(removing), onClick: () => removeOutput(it) }, removing === itemKey(it) ? T('移除中…') : h(Icon, { name: 'trash', size: 13 })))),
                   extra.length > 0 && h('div', { className: 'pw-hub-extra' },
                     extra.slice(0, 4).map((ff, k) => (ff.path || ff.url)
                       ? h('a', { key: k, className: 'pw-hub-mini', ...(ff.path ? docPathProps(ff.path) : docAnchorProps(ff.url)), title: ff.name }, ff.type, ff.version ? ` V${ff.version}` : '')
                       : h('span', { key: k, className: 'pw-hub-mini is-dead' }, ff.type, ff.version ? ` V${ff.version}` : '')),
                     extra.length > 4 && h('span', { className: 'pw-hub-more' }, `+${extra.length - 4}`)))
-              })))
-      ))
+              })))),
+        addStageBar
+      )
     }
 
     function mindmapClip(value, max) {
@@ -2521,9 +2807,11 @@ window.__ModuleLoader__.load({
             const target = main.path ? { path: String(main.path), url: '' } : mindmapOpenTarget(main.url, cwd)
             items.push({ title: it.name, meta, path: target.path, url: target.url, tooltip: main.name || it.name, dead: !target.path && !target.url, unread: Number(it.unread || 0) })
           })
-          add({
+          branches.push({
             key: 'hub-' + si,
             title: st.name,
+            stageKey: st.pending ? '' : (st.key || st.name),
+            isStage: !st.pending,
             tone: st.pending ? 'todo' : 'stage',
             sub: T`${st.status || T('待梳理')} · ${items.length} 项产出${st.unread > 0 ? T` · ${st.unread} 条更新` : ''}`,
             items,
@@ -2653,6 +2941,52 @@ window.__ModuleLoader__.load({
     function MapTab({ project, state, ctx }) {
       const hub = hubProjectFor(state, project)
       const [collapsed, setCollapsed] = useState(null)
+      const [newStageName, setNewStageName] = useState('')
+      const [addingStage, setAddingStage] = useState(false)
+      const [stageDeleting, setStageDeleting] = useState('')
+      const [dragStage, setDragStage] = useState('')
+      const [dragOverStage, setDragOverStage] = useState('')
+      const [reorderingStages, setReorderingStages] = useState(false)
+      async function handleAddStage() {
+        const name = newStageName.trim()
+        if (!name || addingStage) return
+        setAddingStage(true)
+        try {
+          await addStageApi(project.id, name)
+          setNewStageName('')
+        } catch (error) {
+          uiStore.notify(String(error?.message || error || T('添加失败')), 'error')
+        }
+        setAddingStage(false)
+      }
+      async function handleDeleteStage(st) {
+        const key = st && st.stageKey ? String(st.stageKey) : ''
+        if (!key || stageDeleting) return
+        setStageDeleting(key)
+        try {
+          await deleteStageApi(project.id, { key, name: st.title }, safeArray(st.items).length)
+        } catch (error) {
+          uiStore.notify(String(error?.message || error || T('删除失败')), 'error')
+        }
+        setStageDeleting('')
+      }
+      async function moveStageTo(sourceKey, targetKey) {
+        if (!sourceKey || !targetKey || sourceKey === targetKey || reorderingStages) return
+        const keys = safeArray(hub && hub.stages).map((stage) => String(stage.key || stage.name || '')).filter(Boolean)
+        const from = keys.indexOf(sourceKey)
+        const to = keys.indexOf(targetKey)
+        if (from < 0 || to < 0 || from === to) return
+        const next = keys.slice()
+        const [moved] = next.splice(from, 1)
+        next.splice(to, 0, moved)
+        setReorderingStages(true)
+        try {
+          await reorderStageApi(project.id, next)
+        } catch (error) {
+          uiStore.notify(String(error?.message || error || T('调整顺序失败')), 'error')
+        }
+        setReorderingStages(false)
+      }
       const branches = buildMindmapBranches(project, hub, state)
       const defaultCollapsed = new Set()
       branches.forEach((b, i) => { if (b.collapsedByDefault) defaultCollapsed.add(i) })
@@ -2665,8 +2999,18 @@ window.__ModuleLoader__.load({
       const totalItems = branches.reduce((n, b) => n + safeArray(b.items).length, 0)
       return h('div', { className: 'pw-hm' },
         h('div', { className: 'pw-hm-bar' },
-          h('span', null, T('由项目档案、环节产出、内容作品、资料与素材自动生成；点击分支展开 / 收起，点击文档节点用本机默认程序打开。')),
+          h('span', null, T('由项目档案、环节产出、内容作品、资料与素材自动生成；点击分支展开 / 收起，点击文档节点用本机默认程序打开。双击环节名称可编辑，拖动左侧把手调整环节顺序，环节右侧可删除。')),
           h('span', { className: 'pw-hm-actions' },
+            h('input', {
+              className: 'pw-input pw-hm-add-input',
+              placeholder: T('新环节名称'),
+              value: newStageName,
+              disabled: addingStage,
+              onChange: (event) => setNewStageName(event.target.value),
+              onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); void handleAddStage() } },
+            }),
+            h('button', { type: 'button', className: 'pw-btn pw-btn--sm pw-btn--primary', disabled: addingStage || !newStageName.trim(), onClick: () => { void handleAddStage() } },
+              addingStage ? T('添加中…') : T('添加环节')),
             h('button', { type: 'button', className: 'pw-btn pw-btn--sm pw-btn--ghost', onClick: () => setCollapsed(new Set()) }, T('全部展开')),
             h('button', { type: 'button', className: 'pw-btn pw-btn--sm pw-btn--ghost', onClick: () => setCollapsed(new Set(branches.map((_, i) => i))) }, T('全部收起')))),
         h('div', { className: 'pw-hm-canvas' },
@@ -2678,16 +3022,80 @@ window.__ModuleLoader__.load({
             h('div', { className: 'pw-hm-fork' }, branches.map((st, si) => {
               const isCollapsed = collapsed === null ? defaultCollapsed.has(si) : collapsed.has(si)
               const items = safeArray(st.items)
-              return h('div', { key: si, className: 'pw-hm-limb pw-hm-twig' },
-                h('button', {
-                  type: 'button',
-                  className: 'pw-hm-joint' + (st.tone === 'todo' ? ' is-todo' : '') + (st.tone === 'risk' ? ' is-risk' : ''),
-                  onClick: () => toggle(si),
-                  'aria-expanded': isCollapsed ? 'false' : 'true',
-                  title: (st.tip || st.title) + (isCollapsed ? T('（点击展开）') : T('（点击收起）')),
-                },
-                  h('b', null, h('span', { className: 'pw-hm-sign' }, isCollapsed ? '＋' : '−'), String(si + 1).padStart(2, '0'), ' ', st.title),
-                  h('small', null, st.sub || T`${items.length} 项`)),
+              const jointClass = 'pw-hm-joint' + (st.tone === 'todo' ? ' is-todo' : '') + (st.tone === 'risk' ? ' is-risk' : '') + (st.isStage && dragOverStage === st.stageKey ? ' is-drag-over' : '')
+              const jointTitle = (st.tip || st.title) + (isCollapsed ? T('（点击展开）') : T('（点击收起）'))
+              const joint = st.isStage && st.stageKey
+                ? h('div', {
+                    className: jointClass + ' pw-hm-joint--stage',
+                    onClick: (event) => {
+                      const target = event.target
+                      if (target && typeof target.closest === 'function' && target.closest('[data-inline-edit], .pw-inline-editor, .pw-hm-stage-del, .pw-drag-handle')) return
+                      toggle(si)
+                    },
+                    title: jointTitle,
+                  },
+                    h('div', { className: 'pw-hm-joint-head' },
+                      h('span', {
+                        className: 'pw-drag-handle pw-hm-drag',
+                        draggable: !reorderingStages,
+                        title: T('拖动调整环节顺序'),
+                        'aria-label': T('拖动调整环节顺序'),
+                        onClick: (event) => event.stopPropagation(),
+                        onDragStart: (event) => {
+                          event.stopPropagation()
+                          if (event.dataTransfer) {
+                            event.dataTransfer.effectAllowed = 'move'
+                            event.dataTransfer.setData('text/plain', st.stageKey)
+                          }
+                          setDragStage(st.stageKey)
+                        },
+                        onDragEnd: () => { setDragStage(''); setDragOverStage('') },
+                      }, '⋮⋮'),
+                      h('b', { className: 'pw-hm-toggle-label' }, h('span', { className: 'pw-hm-sign' }, isCollapsed ? '＋' : '−'), String(si + 1).padStart(2, '0')),
+                      h(InlineEditText, {
+                        value: st.title,
+                        as: 'span',
+                        className: 'pw-hm-stage-name',
+                        ariaLabel: T('环节名称'),
+                        disabled: stageDeleting === st.stageKey,
+                        onSave: (next) => renameStageApi(project.id, st.stageKey, next),
+                      }),
+                      h('button', { type: 'button', className: 'pw-hm-stage-del', title: T('删除环节'), 'aria-label': T('删除环节'), disabled: stageDeleting === st.stageKey, onClick: (event) => { event.stopPropagation(); void handleDeleteStage(st) } },
+                        stageDeleting === st.stageKey ? h('span', { className: 'pw-hm-stage-del-busy' }, T('删除中…')) : h(Icon, { name: 'trash', size: 11 }))),
+                    h('small', null, st.sub || T`${items.length} 项`))
+                : h('button', {
+                    type: 'button',
+                    className: jointClass,
+                    onClick: () => toggle(si),
+                    'aria-expanded': isCollapsed ? 'false' : 'true',
+                    title: jointTitle,
+                  },
+                    h('b', null, h('span', { className: 'pw-hm-sign' }, isCollapsed ? '＋' : '−'), String(si + 1).padStart(2, '0'), ' ', st.title),
+                    h('small', null, st.sub || T`${items.length} 项`))
+              return h('div', {
+                key: si,
+                className: 'pw-hm-limb pw-hm-twig',
+                onDragOver: st.isStage && st.stageKey ? (event) => {
+                  if (!dragStage || dragStage === st.stageKey) return
+                  event.preventDefault()
+                  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+                  if (dragOverStage !== st.stageKey) setDragOverStage(String(st.stageKey))
+                } : undefined,
+                onDrop: st.isStage && st.stageKey ? (event) => {
+                  event.preventDefault()
+                  const source = dragStage || (event.dataTransfer && event.dataTransfer.getData('text/plain')) || ''
+                  const targetKey = String(st.stageKey)
+                  setDragStage('')
+                  setDragOverStage('')
+                  if (source && source !== targetKey) void moveStageTo(source, targetKey)
+                } : undefined,
+                onDragLeave: st.isStage && st.stageKey ? (event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) {
+                    setDragOverStage((current) => current === String(st.stageKey) ? '' : current)
+                  }
+                } : undefined,
+              },
+                joint,
                 !isCollapsed && items.length > 0 && h('div', { className: 'pw-hm-fork pw-hm-fork--leaf' }, items.map((it, ii) => {
                   const inner = [h('b', { key: 't', className: 'pw-hm-leaf-title' }, it.title)]
                   if (it.meta) inner.push(h('small', { key: 'm' }, it.meta))
@@ -4056,7 +4464,7 @@ window.__ModuleLoader__.load({
         case 'asset': return h(AssetModal, { projectId: modal.projectId, assetId: modal.assetId })
         case 'addSessions': return h(AddSessionsModal, { projectId: modal.projectId })
         case 'confirmArchive': return h(ConfirmArchiveModal, { projectId: modal.projectId })
-        case 'assignOutput': return h(PendingAssignModal, { projectId: modal.projectId, item: modal.item, onClose: () => uiStore.closeModal() })
+        case 'assignOutput': return h(PendingAssignModal, { projectId: modal.projectId, item: modal.item, currentStage: modal.currentStage, onClose: () => uiStore.closeModal() })
         case 'candidates': return h(CandidatesModal)
         case 'reviewPrompt': return h(ReviewPromptModal)
         case 'reviewResult': return h(ReviewResultModal, { report: modal.report })
