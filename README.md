@@ -2,14 +2,14 @@
 
 > **代码项目太多，全靠自己记忆会管不过来。**
 >
-> 本包是基于 [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) `0.2.0`（MIT）的独立增强分支，包名改为 `dsh-project-workbench-plus`、版本 `0.3.12`。与原作者无隶属关系；上游版权与许可见 [LICENSE](LICENSE)，修改说明见 [NOTICE.md](NOTICE.md)。English README: [README.en.md](README.en.md)。
+> 本包是基于 [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) `0.2.0`（MIT）的独立增强分支，包名改为 `dsh-project-workbench-plus`、版本 `0.3.13`。与原作者无隶属关系；上游版权与许可见 [LICENSE](LICENSE)，修改说明见 [NOTICE.md](NOTICE.md)。English README: [README.en.md](README.en.md)。
 
 **Project Workbench Plus（项目工作台增强版）** 聚焦四个核心功能：**项目档案、环节产出、项目脑图、项目专属对话**，并附带安全的本地文档直开。它住在 DeepSeek Harness 里：自检 DSH 对话，把正在推进的项目收成可打开、可接着做的项目档案（初衷、阶段、版本、近况、内容作品、发布记录）。
 
 ## 相比上游 0.2.0 增强了什么
 
 - **环节产出**：可选读取 `DSH_HOME/storages/project-workbench/outputs.v1.json`，按阶段（环节）列出交付文档、版本、待归入资料；文件点击通过同源 Host 接口交给系统默认程序打开（Windows `explorer.exe` / macOS `open` / Linux `xdg-open`），不再依赖外部文档服务或浏览器标签页。
-- **项目搜索文件夹（0.3.12）**：每个项目的「环节产出」页都有「项目搜索文件夹」面板，可添加 / 移除任意本地文件夹并立即扫描；系统递归查找与项目名称或标签相关的文件（文件名或子目录名匹配，项目同名文件夹内的支持文件全部纳入），支持文档、表格、演示、图片、媒体、压缩包、代码/Notebook、配置与科研数据格式（`.py`、`.js`、`.ts`、`.ipynb`、`.yaml`、`.pdb`、`.fasta`、`.fastq`、`.vcf`、`.parquet` 等），自动归入环节产出并按既有规则分类。跳过隐藏项、符号链接、依赖/构建/缓存/版本库目录；单项目单次最多纳入 300 个文件（按修改时间取最新）。手工维护的 `outputs.v1.json` 条目不会被改写：其文件夹发现结果保存在 `state.v1.json` 的 `project.folderFiles`，由只读导出器合并到「待归入」显示。若手工条目配置了 `match` 规则，则按该规则匹配并跳过已关联/已忽略的版本系列。提醒设置里还可配置对所有项目生效的「默认搜索文件夹」。
+- **项目搜索文件夹（0.3.13）**：每个项目的「环节产出」页都有「项目搜索文件夹」面板，可添加 / 移除任意本地文件夹并立即扫描；系统递归查找与项目名称或标签相关的文件（文件名或子目录名匹配，项目同名文件夹内的支持文件全部纳入），支持文档、表格、演示、图片、媒体、压缩包、代码/Notebook、配置与科研数据格式（`.py`、`.js`、`.ts`、`.ipynb`、`.yaml`、`.pdb`、`.fasta`、`.fastq`、`.vcf`、`.parquet` 等），自动归入环节产出并按既有规则分类。跳过隐藏项、符号链接、依赖/构建/缓存/版本库目录；单项目单次最多纳入 300 个文件（按修改时间取最新）。手工维护的 `outputs.v1.json` 条目不会被改写：其文件夹发现结果保存在 `state.v1.json` 的 `project.folderFiles`，由只读导出器自动归入唯一命中环节关键词的环节（内存中归类，不改写配置），只有零个或多个环节都匹配时才进入「待归入」。若手工条目配置了 `match` 规则，则按该规则匹配并跳过已关联/已忽略的版本系列。提醒设置里还可配置对所有项目生效的「默认搜索文件夹」。
 - **项目脑图**：每个项目都有「项目脑图」页签，由项目档案、环节产出、内容作品、资料素材、里程碑、下一步、风险、对话分支自动生成；可折叠、可点击打开本地文件/外链。
 - **项目专属对话**：项目详情右侧常驻内嵌对话栏，每个项目自动创建/复用属于自己的 DSH 会话（未分组的纯 `cwd` 会话，不会被 DSH 普通「新建会话」复用）；输入框保持空白，项目身份通过 Host 侧隐藏系统上下文注入，不会污染普通新对话。
 - **本地文档直开**：`POST /project-workbench/api/open-doc` 校验路径后用系统默认程序打开文件或目录。
@@ -23,10 +23,10 @@
 
 要求：DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1`（本包在 `0.3.0-rc.5` 上验证，并在本机 `0.4.0-rc.2` 上完成运行与回归）。纯 JavaScript Host + Web Client，外加一个**可选**的 Python 3 导出脚本（没有 Python 时仅「环节产出」为空，其余功能不受影响）。
 
-- npm：`dsh plugin add dsh-project-workbench-plus`（npm 与 GitHub Release 最新均为 `0.3.12`）。
-- GitHub Release 预构建包（最新已发布 0.3.12，无需 npm）：`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.12/dsh-project-workbench-plus-0.3.12.tgz`
-- GitHub 源码：`dsh plugin add github:sam920/dsh-project-workbench-plus`（main 为 0.3.12 源码）
-- 本地 tgz：在 DSH 的「插件」页选择 `dsh-project-workbench-plus-0.3.12.tgz`（或本地构建的 0.3.12 tgz）安装（desktop profile 由应用管理，请用应用内插件页）。
+- npm：`dsh plugin add dsh-project-workbench-plus`（npm 与 GitHub Release 最新均为 `0.3.13`）。
+- GitHub Release 预构建包（最新已发布 0.3.13，无需 npm）：`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.13/dsh-project-workbench-plus-0.3.13.tgz`
+- GitHub 源码：`dsh plugin add github:sam920/dsh-project-workbench-plus`（main 为 0.3.13 源码）
+- 本地 tgz：在 DSH 的「插件」页选择 `dsh-project-workbench-plus-0.3.13.tgz`（或本地构建的 0.3.13 tgz）安装（desktop profile 由应用管理，请用应用内插件页）。
 - 仓库地址：<https://github.com/sam920/dsh-project-workbench-plus>；问题反馈：<https://github.com/sam920/dsh-project-workbench-plus/issues>
 - 安装后重启/刷新 DSH；左侧栏出现「项目工作台」。
 
@@ -77,7 +77,7 @@
 - `stages[].keywords` 同理；文档标题唯一命中一个阶段时会显示在该阶段，多个/零个命中进入「待归入」。
 - `links` 可写绝对文件路径、目录路径或 `@交付台账族名`。
 - 自动发现是只读的：不会写回你的 JSON，也不会移动/归档文件；扫描范围包括 `scanDirs`、已关联路径所在目录、`$WORKBENCH_SCAN_DIRS`、用户 Downloads 目录，以及项目页或提醒设置中由用户添加的文件夹（Host 的通用自动发现最多扫到 2 层子目录，项目级搜索文件夹最多 6 层；`outputs_hub.py` 自身的自动发现仍只扫顶层）。
-- **用户添加的搜索文件夹**：项目级列表保存在 `state.v1.json` 的 `project.scanDirs`，扫描结果与最近一次状态保存在 `project.folderScan`，并同步进自动条目的 `scanDirs` 供导出器与「文件打开白名单」识别。匹配时优先使用该项目的 `outputs.v1.json` 条目里已有的 `match` 规则（空格为 OR，`a+b` 为 AND）；没有配置时按项目名称/标签匹配文件名或子目录名，与项目同名的文件夹内支持文件全部纳入。修改项目标签后重新扫描即可按新关键词匹配。手工维护的 `outputs.v1.json` 条目永不被改写，文件夹发现结果保存在 `project.folderFiles` 并由只读导出器显示到「待归入」；自动条目则直接追加并分类。移除文件夹不会删除已归入的链接，同时清理对应 `folderFiles`。`settings.scanDirs` 是全局默认列表；项目页添加的文件夹只作用于当前项目。
+- **用户添加的搜索文件夹**：项目级列表保存在 `state.v1.json` 的 `project.scanDirs`，扫描结果与最近一次状态保存在 `project.folderScan`，并同步进自动条目的 `scanDirs` 供导出器与「文件打开白名单」识别。匹配时优先使用该项目的 `outputs.v1.json` 条目里已有的 `match` 规则（空格为 OR，`a+b` 为 AND）；没有配置时按项目名称/标签匹配文件名或子目录名，与项目同名的文件夹内支持文件全部纳入。修改项目标签后重新扫描即可按新关键词匹配。手工维护的 `outputs.v1.json` 条目永不被改写，文件夹发现结果保存在 `project.folderFiles`；只读导出器会按该条目各阶段的 `keywords` 做唯一命中自动归入（内存中显示，不改写配置），仅无法唯一判定的进入「待归入」；自动条目则直接追加并按分类器归类。移除文件夹不会删除已归入的链接，同时清理对应 `folderFiles`。`settings.scanDirs` 是全局默认列表；项目页添加的文件夹只作用于当前项目。
 - 若你使用与上游同结构的交付台账（`records[].output_path/src_paths/workspace/task`），可放到 `$DSH_HOME/storages/project-workbench/ledger.json` 或设置 `WORKBENCH_LEDGER` 启用 `@族名` 链接；两者都未配置时，会回退读取工作区根目录的 `AI产出交付台账.json`（2026-12-30 本地兼容补丁）。
 
 **自动生成条目**：新项目通过自检关联历史对话时，插件会写入一条 `autoGenerated: true` 的条目，并按「阶段分类」自动归档对话里交付过的文件；你手写的条目的 `stages`/`links`（没有 `autoGenerated: true`）**不会被自动改写**（`set_output_taxonomy` 只会写入 `taxonomy` 字段）。旧版留下的 `autoGenerated: true` 条目如果没有 `taxonomySource` / `sources` / `classifications` 这些插件记账字段，也按用户自有条目保护，不会自动重分类。自动条目包含：

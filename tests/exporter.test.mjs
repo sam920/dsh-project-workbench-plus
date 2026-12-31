@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -185,6 +185,53 @@ test('exporter surfaces state folderFiles for manually curated entries without d
     assert.equal(pending[0].name, 'new_finding')
     assert.equal(pending[0].files[0].name, 'new_finding_V2.md')
     assert.ok(!pending.some((item) => item.files.some((file) => file.path === manual)))
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('exporter auto-files folderFiles into a unique keyword stage and keeps ambiguous ones pending', () => {
+  const tmp = mkdtempSync(path.join(tmpdir(), 'pw-exporter-autofile-'))
+  try {
+    const store = path.join(tmp, '.dsh', 'storages', 'project-workbench')
+    const downloads = path.join(tmp, 'Downloads')
+    const docs = path.join(tmp, 'project-docs')
+    mkdirSync(store, { recursive: true })
+    mkdirSync(downloads, { recursive: true })
+    mkdirSync(docs, { recursive: true })
+    const unique = path.join(docs, 'new_finding_report_V2.md')
+    const ambiguous = path.join(docs, 'report_design.md')
+    writeFileSync(unique, '# unique')
+    writeFileSync(ambiguous, '# ambiguous')
+    const outputsPath = path.join(store, 'outputs.v1.json')
+    const outputsText = JSON.stringify({
+      version: 1,
+      projects: [{
+        projectId: 'p1', code: 'PRJ-X', name: 'Demo', match: 'Demo', auto: true, ignored: [],
+        stages: [
+          { name: '交付', status: '', note: '', keywords: 'report', links: [], versions: {} },
+          { name: '设计', status: '', note: '', keywords: 'design', links: [], versions: {} },
+        ],
+      }],
+    })
+    writeFileSync(outputsPath, outputsText, 'utf8')
+    writeFileSync(path.join(store, 'state.v1.json'), JSON.stringify({
+      projects: [{ id: 'p1', code: 'PRJ-X', name: 'Demo', folderFiles: [{ path: unique }, { path: ambiguous }] }],
+    }), 'utf8')
+    const python = process.env.WORKBENCH_OUTPUTS_PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
+    const result = spawnSync(python, ['-B', '-X', 'utf8', path.join(repoRoot, 'lib', 'outputs_hub.py')], {
+      cwd: path.join(repoRoot, 'lib'),
+      env: { ...process.env, DSH_HOME: path.join(tmp, '.dsh'), WORKBENCH_STORE: store, WORKBENCH_DOWNLOADS_DIR: downloads, WORKBENCH_LEDGER: '' },
+      encoding: 'utf8',
+    })
+    assert.equal(result.status, 0, result.stderr)
+    const hub = JSON.parse(result.stdout)
+    const stages = hub.projects[0].stages
+    const delivery = stages.find((stage) => stage.name === '交付')
+    assert.ok(delivery.items.some((item) => item.name === 'new_finding_report'))
+    assert.equal(hub.projects[0].pending.length, 1)
+    assert.equal(hub.projects[0].pending[0].name, 'report_design')
+    assert.equal(readFileSync(outputsPath, 'utf8'), outputsText, 'exporter must stay read-only')
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }

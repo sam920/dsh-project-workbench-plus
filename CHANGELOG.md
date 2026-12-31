@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.13
+
+- Manual-entry folder discoveries now auto-file instead of always asking the user: `outputs_hub.py` matches each `project.folderFiles` family name against the manual entry's stage `keywords` (same OR/`a+b` semantics as existing discovery). When exactly one stage matches and the entry is `auto: true`, the link is added to that stage in memory for the hub snapshot — `outputs.v1.json` is still never rewritten. Zero or multiple matching stages go to 待归入; ignored entries and already-linked families are skipped. Legacy/ambiguous files keep the previous pending behaviour.
+- Live PRJ-001 check: `鹦鹉颗粒饲料_课题论证` now appears under 立项与目标 and `和尚鹦鹉营养需求与颗粒饲料综述` under 营养证据, pending drops from 2 to 0.
+- Tests: 41 total, adding unique/ambiguous keyword auto-filing and read-only guarantees.
+
 ## 0.3.12
 
 - Restored stage outputs after the 0.3.11 release: the read-only exporter no longer widens every project's `match` rule with broad project tags (which inflated pending discovery to hundreds of items and pushed export beyond the client/hub timeout), added a per-export directory-listing cache (live export ~16s → ~4s), raised the hub export timeout to 25s and the client state timeout to 30s. Manual `outputs.v1.json` entries keep their original configured match rules and stage counts.

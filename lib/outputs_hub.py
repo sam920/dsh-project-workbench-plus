@@ -540,12 +540,71 @@ def build():
             discover(entry, apply=True)
         except Exception:
             pass
-        snap = snapshot_project(entry)
         # Folder-scan discoveries for manually curated entries live in state
-        # (outputs.v1.json is never rewritten). Merge them into the visible
-        # pending list without duplicates or duplicate version families.
+        # (outputs.v1.json is never rewritten). Auto-file a file into its stage
+        # in memory when exactly one stage keyword matches and auto filing is
+        # enabled; ambiguous files remain in the visible pending list.
+        folder_pending = []
         folder_files = wp.get("folderFiles")
         if isinstance(folder_files, list) and folder_files:
+            stages = entry.get("stages", [])
+            ignored = set(entry.get("ignored", []) or [])
+            linked_paths = set()
+            linked_families = set()
+            for stage in stages:
+                if not isinstance(stage, dict):
+                    continue
+                for link in stage.get("links", []) or []:
+                    key_str = str(link)
+                    if key_str.startswith("@"):
+                        linked_families.add(key_str[1:].casefold())
+                        continue
+                    try:
+                        linked_families.add(family(Path(key_str))[0].casefold())
+                    except Exception:
+                        pass
+                    try:
+                        linked_paths.add(str(Path(key_str).resolve()).lower())
+                    except Exception:
+                        linked_paths.add(key_str.lower())
+
+            for raw_item in folder_files:
+                raw = raw_item.get("path") if isinstance(raw_item, dict) else raw_item
+                if not isinstance(raw, str) or not raw.strip():
+                    continue
+                pth = Path(raw).expanduser()
+                try:
+                    if not pth.is_file() or pth.suffix.lower() not in TYPES:
+                        continue
+                    resolved = str(pth.resolve()).lower()
+                except OSError:
+                    continue
+                try:
+                    title = family(pth)[0]
+                    fam_key = title.casefold()
+                except Exception:
+                    continue
+                if resolved in linked_paths or fam_key in linked_families:
+                    continue
+                if title in ignored or ("@" + title) in ignored or pth.name in ignored:
+                    continue
+                hits = [
+                    stage for stage in stages
+                    if isinstance(stage, dict)
+                    and matches(title, stage.get("keywords") or DEFAULTS.get(stage.get("name", ""), stage.get("name", "")))
+                ]
+                if len(hits) == 1 and entry.get("auto", True):
+                    stage = hits[0]
+                    if not isinstance(stage.get("links"), list):
+                        stage["links"] = []
+                    stage["links"].append(str(pth))
+                    linked_paths.add(resolved)
+                    linked_families.add(fam_key)
+                else:
+                    folder_pending.append((str(pth), title))
+
+        snap = snapshot_project(entry)
+        if folder_pending:
             pending = snap.get("pending", [])
             existing_paths = set()
             seen_families = set()
@@ -570,27 +629,18 @@ def build():
                             seen_families.add(family(Path(pth))[0].casefold())
                         except Exception:
                             pass
-            for raw_item in folder_files:
-                raw = raw_item.get("path") if isinstance(raw_item, dict) else raw_item
-                if not isinstance(raw, str) or not raw.strip():
-                    continue
-                pth = Path(raw).expanduser()
-                try:
-                    if not pth.is_file() or pth.suffix.lower() not in TYPES:
-                        continue
-                except OSError:
-                    continue
-                resolved = note_path(pth)
+            for path_str, title in folder_pending:
+                resolved = note_path(path_str)
                 if resolved in existing_paths:
                     continue
                 try:
-                    fam_key = family(pth)[0].casefold()
+                    fam_key = family(Path(path_str))[0].casefold()
                 except Exception:
                     continue
                 if fam_key in seen_families:
                     continue
                 try:
-                    pend = pending_item({"key": str(pth), "title": family(pth)[0]})
+                    pend = pending_item({"key": path_str, "title": title})
                 except Exception:
                     pend = None
                 if pend and pend.get("files"):
