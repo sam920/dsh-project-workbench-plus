@@ -1,10 +1,10 @@
-# 项目工作台 Plus · dsh-project-workbench-plus
+# Project Workbench Plus（项目工作台增强版）· dsh-project-workbench-plus
 
 > **代码项目太多，全靠自己记忆会管不过来。**
 >
-> 本包是基于 [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) `0.2.0`（MIT）的独立增强分支，包名改为 `dsh-project-workbench-plus`、版本 `0.3.9`。与原作者无隶属关系；上游版权与许可见 [LICENSE](LICENSE)，修改说明见 [NOTICE.md](NOTICE.md)。English README: [README.en.md](README.en.md)。
+> 本包是基于 [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) `0.2.0`（MIT）的独立增强分支，包名改为 `dsh-project-workbench-plus`、版本 `0.3.10`。与原作者无隶属关系；上游版权与许可见 [LICENSE](LICENSE)，修改说明见 [NOTICE.md](NOTICE.md)。English README: [README.en.md](README.en.md)。
 
-它住在 DeepSeek Harness 里：自检 DSH 对话，把正在推进的项目收成可打开、可接着做的项目档案（初衷、阶段、版本、近况、内容作品、发布记录），并在原版基础上增加了**环节产出、项目脑图、项目专属对话、本地文档直开**。
+**Project Workbench Plus（项目工作台增强版）** 聚焦四个核心功能：**项目档案、环节产出、项目脑图、项目专属对话**，并附带安全的本地文档直开。它住在 DeepSeek Harness 里：自检 DSH 对话，把正在推进的项目收成可打开、可接着做的项目档案（初衷、阶段、版本、近况、内容作品、发布记录）。
 
 ## 相比上游 0.2.0 增强了什么
 
@@ -22,10 +22,10 @@
 
 要求：DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1`（本包在 `0.3.0-rc.5` 上验证，并在本机 `0.4.0-rc.2` 上完成运行与回归）。纯 JavaScript Host + Web Client，外加一个**可选**的 Python 3 导出脚本（没有 Python 时仅「环节产出」为空，其余功能不受影响）。
 
-- npm：`dsh plugin add dsh-project-workbench-plus`（npm 与 GitHub Release 最新均为 `0.3.9`）。
-- GitHub Release 预构建包（最新已发布 0.3.9，无需 npm）：`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.9/dsh-project-workbench-plus-0.3.9.tgz`
-- GitHub 源码：`dsh plugin add github:sam920/dsh-project-workbench-plus`（main 为 0.3.9 源码）
-- 本地 tgz：在 DSH 的「插件」页选择 `dsh-project-workbench-plus-0.3.9.tgz`（或本地构建的 0.3.9 tgz）安装（desktop profile 由应用管理，请用应用内插件页）。
+- npm：`dsh plugin add dsh-project-workbench-plus`（npm 与 GitHub Release 最新均为 `0.3.10`）。
+- GitHub Release 预构建包（最新已发布 0.3.10，无需 npm）：`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.10/dsh-project-workbench-plus-0.3.10.tgz`
+- GitHub 源码：`dsh plugin add github:sam920/dsh-project-workbench-plus`（main 为 0.3.10 源码）
+- 本地 tgz：在 DSH 的「插件」页选择 `dsh-project-workbench-plus-0.3.10.tgz`（或本地构建的 0.3.10 tgz）安装（desktop profile 由应用管理，请用应用内插件页）。
 - 仓库地址：<https://github.com/sam920/dsh-project-workbench-plus>；问题反馈：<https://github.com/sam920/dsh-project-workbench-plus/issues>
 - 安装后重启/刷新 DSH；左侧栏出现「项目工作台」。
 
@@ -133,6 +133,11 @@
 - `examples/`：`outputs.v1.json` 与 `allowed-roots.json` 示例
 - `docs/DETAIL.md`（中文）、`docs/DETAIL.en.md`（English）：插件详情说明
 - `NOTICE.md`：与上游的关系和修改声明
+
+## 与相似插件的区别
+
+- 本包是 [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) `0.2.0` 的增强分支 `dsh-project-workbench-plus`，不是上游原版。
+- 本包与 [Administrator-Y/dsh-workbench-plus](https://github.com/Administrator-Y/dsh-workbench-plus) 不是同一个项目：后者主要提供右侧栏底部停靠、会话状态条、终端识别、文件预览等 UI 增强；本包提供项目档案、环节产出、项目脑图、项目专属对话与本地文档直开。安装时请认准完整包名 `dsh-project-workbench-plus`。
 
 ## 开发与许可证
 

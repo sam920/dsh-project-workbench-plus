@@ -1,10 +1,10 @@
-# Project workbench Plus · dsh-project-workbench-plus
+# Project Workbench Plus (项目工作台增强版) · dsh-project-workbench-plus
 
-> An independent enhanced fork of [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) 0.2.0 (MIT), published as `dsh-project-workbench-plus` version `0.3.9`. Not affiliated with the original author. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). 中文说明见 [README.md](README.md)。
+> An independent enhanced fork of [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) 0.2.0 (MIT), published as `dsh-project-workbench-plus` version `0.3.10`. Not affiliated with the original author. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). 中文说明见 [README.md](README.md)。
 
-Project workbench lives inside DeepSeek Harness: it scans DSH conversations and turns projects in progress into records you can open and continue — origin, stage, versions, status, content works, releases and publications. The interface follows DSH's active language: Chinese or English.
+**Project Workbench Plus (项目工作台增强版)** focuses on four core capabilities: **project dossiers, stage outputs, a project mind map and per-project chat**, plus a safe local document opener. It lives inside DeepSeek Harness: it scans DSH conversations and turns projects in progress into records you can open and continue — origin, stage, versions, status, content works, releases and publications. The interface follows DSH's active language: Chinese or English.
 
-## Highlights in 0.3.9
+## Highlights in 0.3.10
 
 - **Profile + seed conversation matching**: auto-linking now uses the project profile (name, summary, tags, intent/plan) and manually linked seed conversations. When the project has non-name tags, a candidate must match at least two distinct tag terms (one if fewer exist), so a single ambiguous word (`cap`) or generic word (`人工智能`) cannot pull in weekly reports or book lists; without tags, seeds require a non-name seed/profile context term. One conversation may belong to multiple projects, and recompute replaces only auto-linked entries. Manual links are scanned in full once and their explicit file links are captured without a filename anchor. The plus client gets a `重新匹配自动关联` button (HTTP `POST /projects/:id/refresh-links`).
 - **Automatic capture**: `project_workbench create` links the calling conversation through the tool execution context, then scans it immediately. Linked active conversations are incrementally rescanned after assistant replies / turn end (debounced, no LLM). Manual records always win.
@@ -26,12 +26,17 @@ Project workbench lives inside DeepSeek Harness: it scans DSH conversations and 
 
 Requires DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1` (verified on `0.3.0-rc.5`, with an additional run and regression pass on `0.4.0-rc.2`). Pure JavaScript Host + Web Client, plus an optional Python 3 exporter for stage outputs.
 
-- npm: `dsh plugin add dsh-project-workbench-plus` (npm and GitHub Release latest are both `0.3.9`).
-- GitHub Release tarball (latest published 0.3.9): `dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.9/dsh-project-workbench-plus-0.3.9.tgz`
-- GitHub source: `dsh plugin add github:sam920/dsh-project-workbench-plus` (main is the 0.3.9 source)
+- npm: `dsh plugin add dsh-project-workbench-plus` (npm and GitHub Release latest are both `0.3.10`).
+- GitHub Release tarball (latest published 0.3.10): `dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.10/dsh-project-workbench-plus-0.3.10.tgz`
+- GitHub source: `dsh plugin add github:sam920/dsh-project-workbench-plus` (main is the 0.3.10 source)
 - Repository: https://github.com/sam920/dsh-project-workbench-plus
 
 Do not enable this package together with upstream `dsh-project-workbench`: both register the same sidebar/tool/storage concepts and will conflict.
+
+## Not to be confused with
+
+- This package, `dsh-project-workbench-plus`, is an enhanced fork of [B3DDD/dsh-project-workbench](https://github.com/B3DDD/dsh-project-workbench) 0.2.0.
+- It is not [Administrator-Y/dsh-workbench-plus](https://github.com/Administrator-Y/dsh-workbench-plus): that plugin focuses on UI enhancements such as bottom-docking the right sidebar, a session status bar, shell detection and file previews, while this package provides project dossiers, stage outputs, a project mind map, per-project chat and a safe local document opener. Install by the full package name `dsh-project-workbench-plus`.
 
 ## Data and boundaries
 

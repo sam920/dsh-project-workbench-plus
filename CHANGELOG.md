@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.10
+
+- Identity: README/README.en, package description and plugin-manager descriptions now lead with the fixed name **Project Workbench Plus（项目工作台增强版）** and the four core capabilities — project dossiers, stage outputs, project mind map, per-project chat. Added `project-workbench` and `project-dossier` npm keywords.
+- Disambiguation: README/README.en and plugin detail docs now explicitly distinguish this package from `Administrator-Y/dsh-workbench-plus` (UI enhancements) and from its upstream `B3DDD/dsh-project-workbench`.
+- No runtime code changes; documentation, metadata and version only. Tests: 35 total.
+
 ## 0.3.9
 
 - Auto-discovery fixes: mixed-language names/tags such as `乳铁蛋白_bLF` now match each language part; short ASCII names match whole filename tokens (`AI` no longer matches `training`); single-word English project names such as `AlphaFold` auto-link without n-gram padding; and exporter `TYPES` now accepts the `.pdb`, `.cif`, `.fasta`, `.fa`, `.htm` and `.tiff` outputs that auto-import can add.

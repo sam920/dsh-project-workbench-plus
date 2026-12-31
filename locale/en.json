@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Project workbench",
-    "description": "Too many code projects to track in your head? Project workbench scans your DSH conversations, registers project records, and automatically archives content works, releases and engineering deliverables. Includes stage outputs, a project mind map, per-project chat and local document opening, with a bilingual UI that follows DSH.",
+    "description": "Project Workbench Plus (项目工作台增强版): scans your DSH conversations, registers project dossiers, and archives content works, releases and engineering deliverables; core capabilities are project dossiers, stage outputs, a project mind map and per-project chat, plus local document opening, with a bilingual UI that follows DSH.",
     "detail": "docs/DETAIL.en.md"
   }
 }
