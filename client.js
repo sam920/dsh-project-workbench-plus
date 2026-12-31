@@ -820,7 +820,19 @@ window.__ModuleLoader__.load({
     "移除失败": "Failed to remove",
     "重新扫描项目搜索文件夹": "Rescan the project's search folders",
     "搜索文件夹绝对路径": "Absolute path of the search folder",
-    "添加中…": "Adding…"
+    "添加中…": "Adding…",
+    "已自动发现、但尚未唯一匹配到环节的新文档；点击文件标题选择要归入的环节，也可直接打开查看。": "New documents discovered but not uniquely matched to a stage; click the document title to choose a stage, or open to view.",
+    "点击选择要归入的环节": "Click to choose a stage",
+    "选择归入环节": "Choose a stage",
+    "ASSIGN OUTPUT / 待归入": "ASSIGN OUTPUT / Pending",
+    "把「{0}」归入哪个环节？": "Which stage should “{0}” be filed under?",
+    "未命名文档": "Untitled document",
+    "这个项目还没有可归入的环节。": "This project has no stages to file into yet.",
+    "{0} 项产出": "{0} outputs",
+    "归入中…": "Filing…",
+    "归入失败": "Failed to file",
+    "已归入「{0}」": "Filed under “{0}”",
+    "只会记录到工作台状态，不会改写你的 outputs.v1.json。": "This is stored in workbench state only; your outputs.v1.json is not rewritten."
 }
 
     let ACTIVE_LOCALE = (function () {
@@ -1311,6 +1323,18 @@ window.__ModuleLoader__.load({
   .pw-hub-mini:hover { color:var(--pw-accent); border-color:var(--pw-accent); }
   .pw-hub-mini.is-dead { opacity:.6; }
   .pw-hub-more { font-family:var(--pw-mono); font-size:9px; color:var(--pw-muted); }
+  .pw-hub-pick { display:inline-flex; align-items:center; gap:5px; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+  .pw-hub-pick:hover { color:var(--pw-accent); text-decoration:underline; }
+  .pw-hub-pick svg { flex:none; opacity:.65; }
+  .pw-assign-list { display:flex; flex-direction:column; gap:6px; }
+  .pw-assign-stage { display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px; border:1px solid var(--pw-line); background:var(--pw-paper); color:var(--pw-ink); font:inherit; text-align:left; cursor:pointer; }
+  .pw-assign-stage:hover:not(:disabled) { border-color:var(--pw-accent); background:var(--pw-soft-accent); }
+  .pw-assign-stage:disabled { opacity:.6; cursor:default; }
+  .pw-assign-stage-name { flex:1; font-size:13px; font-weight:600; }
+  .pw-assign-stage-meta { font-family:var(--pw-mono); font-size:9.5px; color:var(--pw-muted); }
+  .pw-assign-stage-busy { font-family:var(--pw-mono); font-size:9.5px; color:var(--pw-accent); }
+  .pw-assign-error { margin:8px 0 0; color:var(--pw-danger); font-size:12px; }
+  .pw-assign-hint { margin:10px 0 0; color:var(--pw-muted); font-size:11px; line-height:1.6; }
   .pw-hm-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; color:var(--pw-muted); font-size:11.5px; }
   .pw-hm-actions { display:inline-flex; gap:4px; }
   .pw-hm-canvas { overflow:auto; max-height:70vh; padding:16px 14px 20px; background:radial-gradient(var(--pw-line) 1px, transparent 1px) 0 0 / 18px 18px, var(--pw-paper); border:1px solid var(--pw-line); }
@@ -2258,7 +2282,52 @@ window.__ModuleLoader__.load({
         h('p', { className: 'pw-folder-hint' }, T('匹配规则：优先使用环节产出配置里的 match 规则；没有配置时按项目名称/标签匹配文件名或子目录名，与项目同名的文件夹内支持文件全部纳入。跳过隐藏目录、依赖/缓存/版本库和符号链接；单个项目单次最多纳入 300 个相关文件。')))
     }
 
+    function PendingAssignModal({ projectId, item, stages, onClose }) {
+      const [busyStage, setBusyStage] = useState('')
+      const [error, setError] = useState('')
+      const main = safeArray(item && item.files)[0] || null
+      const options = safeArray(stages).filter(stage => stage && stage.name && stage.name !== '待归类')
+      async function choose(stage) {
+        if (busyStage) return
+        setBusyStage(stage.name)
+        setError('')
+        try {
+          await post(`/projects/${projectId}/assign-output`, {
+            path: main && main.path ? main.path : '',
+            title: item && item.name ? item.name : '',
+            stage: stage.name,
+          })
+          uiStore.notify(T`已归入「${stage.name}」`, 'success')
+          onClose()
+        } catch (err) {
+          const message = String(err?.message || err || T('归入失败'))
+          setError(message)
+          uiStore.notify(message, 'error')
+          setBusyStage('')
+        }
+      }
+      return h(ModalFrame, {
+        title: T('选择归入环节'),
+        kicker: T('ASSIGN OUTPUT / 待归入'),
+        size: 'compact',
+        description: T`把「${item && item.name ? item.name : T('未命名文档')}」归入哪个环节？`,
+        onClose: () => { if (!busyStage) onClose() },
+        footer: h('button', { type: 'button', className: 'pw-btn pw-btn--ghost', disabled: Boolean(busyStage), onClick: onClose }, T('取消')),
+      },
+      h('div', { className: 'pw-assign-list' },
+        options.length === 0 && h('p', { className: 'pw-empty-copy' }, T('这个项目还没有可归入的环节。')),
+        options.map(stage => h('button', {
+          key: stage.name, type: 'button', className: 'pw-assign-stage', disabled: Boolean(busyStage), onClick: () => choose(stage),
+        },
+          h('span', { className: 'pw-assign-stage-name' }, stage.name),
+          h('span', { className: 'pw-assign-stage-meta' }, T`${safeArray(stage.items).length} 项产出`),
+          busyStage === stage.name ? h('span', { className: 'pw-assign-stage-busy' }, T('归入中…')) : h(Icon, { name: 'arrow', size: 13 })))),
+      error && h('p', { className: 'pw-assign-error', role: 'alert' }, error),
+      h('p', { className: 'pw-assign-hint' }, T('只会记录到工作台状态，不会改写你的 outputs.v1.json。')))
+    }
+
     function HubTab({ project, state }) {
+      const [assigning, setAssigning] = useState(null)
       const hub = hubProjectFor(state, project)
       const empty = !hub || (safeArray(hub.stages).length === 0 && safeArray(hub.pending).length === 0)
       const foldersPanel = h(ProjectFoldersPanel, { project })
@@ -2283,13 +2352,13 @@ window.__ModuleLoader__.load({
             h('h3', { className: 'pw-hub-stage-name' }, T('待归入')),
             h(Chip, { tone: 'warn' }, T('待确认')),
             h('span', { className: 'pw-hub-count' }, T`${pending.length} 项新资料`)),
-          h('p', { className: 'pw-hub-note' }, T('已自动发现、但尚未唯一匹配到环节的新文档；可直接打开查看。在项目对话里让助手把它归入某个环节或忽略。')),
+          h('p', { className: 'pw-hub-note' }, T('已自动发现、但尚未唯一匹配到环节的新文档；点击文件标题选择要归入的环节，也可直接打开查看。')),
           h('div', { className: 'pw-hub-grid' }, pending.map((it, ii) => {
             const all = safeArray(it.files), main = all[0] || null
             return h('article', { key: ii, className: 'pw-hub-item' },
               h('div', { className: 'pw-hub-item-head' },
                 h('div', { className: 'pw-hub-item-text' },
-                  h('div', { className: 'pw-hub-item-title' }, it.name),
+                  h('button', { type: 'button', className: 'pw-hub-item-title pw-hub-pick', title: T('点击选择要归入的环节'), onClick: () => setAssigning(it) }, it.name, h(Icon, { name: 'arrow', size: 11 })),
                   h('div', { className: 'pw-hub-item-meta' }, main ? h(React.Fragment, null, h('span', { className: 'pw-hub-ftype' }, main.type), main.version ? h('span', null, `V${main.version}`) : null, main.date ? h('span', null, main.date) : null) : h('span', null, T('无可用文件')))),
                 main && (main.path || main.url) && h('a', { className: 'pw-hub-open', ...(main.path ? docPathProps(main.path) : docAnchorProps(main.url)), title: main.name }, T('打开 '), main.type, h(Icon, { name: 'external', size: 12 }))))
           }))),
@@ -2333,7 +2402,13 @@ window.__ModuleLoader__.load({
                       ? h('a', { key: k, className: 'pw-hub-mini', ...(ff.path ? docPathProps(ff.path) : docAnchorProps(ff.url)), title: ff.name }, ff.type, ff.version ? ` V${ff.version}` : '')
                       : h('span', { key: k, className: 'pw-hub-mini is-dead' }, ff.type, ff.version ? ` V${ff.version}` : '')),
                     extra.length > 4 && h('span', { className: 'pw-hub-more' }, `+${extra.length - 4}`)))
-              })))
+              }))),
+        assigning && h(PendingAssignModal, {
+          projectId: project.id,
+          item: assigning,
+          stages: hub.stages,
+          onClose: () => setAssigning(null),
+        })
       ))
     }
 

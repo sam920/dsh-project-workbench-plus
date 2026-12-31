@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.14
+
+- Pending outputs are now directly assignable from the UI: clicking a 待归入 file title opens a stage-picker dialog listing the project's stages; choosing one saves `project.outputAssignments[familyKey] = {stage, title, path, at}` in `state.v1.json`, records a journal/history entry, invalidates the hub cache and moves the item into the selected stage in the read-only exporter snapshot. `outputs.v1.json` is still never rewritten.
+- New endpoint `POST /projects/:id/assign-output` (`{path?, title?, stage}`), new gateway action `assign_output{projectId, stage, path?, title?}` and service `assignPendingOutput` validate the target stage against the project's configured stages. The exporter applies assignments to both folderFiles and rule-discovered pending items (including ambiguous ones) while preserving dedupe and ignored handling.
+- The 待归入 hint now points to clicking the file title; assignment dialog copy is bilingual. End-to-end tested on a copy of live data: PRJ-003 pending 4 → 3, selected item appears in the chosen stage, outputs hash unchanged. Tests: 43 total.
+
 ## 0.3.13
 
 - Manual-entry folder discoveries now auto-file instead of always asking the user: `outputs_hub.py` matches each `project.folderFiles` family name against the manual entry's stage `keywords` (same OR/`a+b` semantics as existing discovery). When exactly one stage matches and the entry is `auto: true`, the link is added to that stage in memory for the hub snapshot — `outputs.v1.json` is still never rewritten. Zero or multiple matching stages go to 待归入; ignored entries and already-linked families are skipped. Legacy/ambiguous files keep the previous pending behaviour.

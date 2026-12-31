@@ -1283,3 +1283,48 @@ test('settings.scanDirs stores normalized folders and feeds automatic file disco
     rmSync(tmp, { recursive: true, force: true })
   }
 })
+
+test('assigning a pending output stores a stage override without rewriting outputs', async () => {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pw-plus-assign-output-'))
+  const store = new WorkbenchStore({ file: path.join(tmp, 'state.v1.json') })
+  const service = new WorkbenchService({ store, sessionQuery: { async listSessions() { return [] } } })
+  try {
+    const project = await service.createProject({ name: '归入测试项目', type: 'research' })
+    const outputsFile = path.join(tmp, 'outputs.v1.json')
+    const manual = {
+      version: 1,
+      projects: [{
+        projectId: project.id,
+        code: project.code,
+        name: project.name,
+        match: '归入测试项目',
+        auto: true,
+        ignored: [],
+        stages: [
+          { name: '立项与目标', links: [], keywords: '课题论证' },
+          { name: '营养证据', links: [], keywords: '综述' },
+        ],
+      }],
+    }
+    writeFileSync(outputsFile, JSON.stringify(manual, null, 2))
+    const before = readFileSync(outputsFile, 'utf8')
+    await assert.rejects(
+      () => service.assignPendingOutput(project.id, { path: 'C:/tmp/测试文件_V2.pdf', title: '测试文件', stage: '不存在的环节' }),
+      /环节不存在/,
+    )
+    const result = await service.assignPendingOutput(project.id, {
+      path: 'C:/tmp/测试文件_V2.pdf',
+      title: '测试文件',
+      stage: '营养证据',
+    })
+    assert.equal(result.stage, '营养证据')
+    assert.equal(result.key, '测试文件')
+    assert.equal(readFileSync(outputsFile, 'utf8'), before)
+    const fresh = store.state.projects.find((item) => item.id === project.id)
+    assert.equal(fresh.outputAssignments['测试文件'].stage, '营养证据')
+    assert.equal(fresh.outputAssignments['测试文件'].path, 'C:/tmp/测试文件_V2.pdf')
+    assert.ok((fresh.journal || []).some((entry) => entry.summary.includes('归入环节') && entry.summary.includes('营养证据')))
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})

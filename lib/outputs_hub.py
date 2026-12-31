@@ -117,6 +117,13 @@ def list_dir(path):
     return entries
 
 
+def note_path(raw_path):
+    try:
+        return str(Path(str(raw_path)).resolve()).lower()
+    except Exception:
+        return str(raw_path).lower()
+
+
 def family(path):
     m = re.fullmatch(r"(.+?)[_ -]?[vV](\d+(?:\.\d+)*)(?:_\d{8})?", path.stem)
     if m:
@@ -536,6 +543,13 @@ def build():
             continue
         if not isinstance(entry.get("stages"), list):
             entry["stages"] = []
+        assignments = {}
+        raw_assignments = wp.get("outputAssignments")
+        if isinstance(raw_assignments, dict):
+            for key, value in raw_assignments.items():
+                stage_name = value.get("stage") if isinstance(value, dict) else value
+                if isinstance(stage_name, str) and stage_name.strip():
+                    assignments[str(key).casefold()] = stage_name.strip()
         try:
             discover(entry, apply=True)
         except Exception:
@@ -588,6 +602,22 @@ def build():
                     continue
                 if title in ignored or ("@" + title) in ignored or pth.name in ignored:
                     continue
+                assigned_stage_name = (
+                    assignments.get(fam_key)
+                    or assignments.get(resolved)
+                    or assignments.get(str(pth).replace("\\", "/").lower())
+                )
+                assigned_stage = next((
+                    stage for stage in stages
+                    if isinstance(stage, dict) and assigned_stage_name and stage.get("name") == assigned_stage_name
+                ), None)
+                if assigned_stage is not None:
+                    if not isinstance(assigned_stage.get("links"), list):
+                        assigned_stage["links"] = []
+                    assigned_stage["links"].append(str(pth))
+                    linked_paths.add(resolved)
+                    linked_families.add(fam_key)
+                    continue
                 hits = [
                     stage for stage in stages
                     if isinstance(stage, dict)
@@ -604,16 +634,51 @@ def build():
                     folder_pending.append((str(pth), title))
 
         snap = snapshot_project(entry)
+        if assignments and snap.get("pending"):
+            stage_by_name = {stage.get("name"): stage for stage in snap.get("stages", [])}
+            remaining_pending = []
+            for item in snap["pending"]:
+                candidates = {str(item.get("name", "")).casefold()}
+                for file in item.get("files", []):
+                    file_path = str(file.get("path", ""))
+                    if not file_path:
+                        continue
+                    candidates.add(note_path(file_path))
+                    candidates.add(file_path.replace("\\", "/").lower())
+                    try:
+                        candidates.add(family(Path(file_path))[0].casefold())
+                    except Exception:
+                        pass
+                target_name = next((assignments[key] for key in candidates if key in assignments), "")
+                target_stage = stage_by_name.get(target_name)
+                if target_stage is None:
+                    remaining_pending.append(item)
+                    continue
+                existing_paths = set()
+                for existing_item in target_stage.get("items", []):
+                    for existing_file in existing_item.get("files", []):
+                        if existing_file.get("path"):
+                            existing_paths.add(note_path(existing_file["path"]))
+                new_files = [
+                    file for file in item.get("files", [])
+                    if not file.get("path") or note_path(file["path"]) not in existing_paths
+                ]
+                if not new_files:
+                    continue
+                target_stage.setdefault("items", []).append({
+                    "name": item.get("name", ""),
+                    "unread": 0,
+                    "missingLatest": False,
+                    "highest": "",
+                    "warnings": [],
+                    "files": item.get("files", []),
+                    "classification": item.get("classification"),
+                })
+            snap["pending"] = remaining_pending
         if folder_pending:
             pending = snap.get("pending", [])
             existing_paths = set()
             seen_families = set()
-
-            def note_path(raw_path):
-                try:
-                    return str(Path(str(raw_path)).resolve()).lower()
-                except Exception:
-                    return str(raw_path).lower()
 
             for st in snap.get("stages", []):
                 for it in st.get("items", []):
