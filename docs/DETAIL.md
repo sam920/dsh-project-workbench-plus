@@ -11,7 +11,7 @@
 - **内容发布**：`未启动 → 文本整理 → GitHub 更新 → Grok Bot 工作流 → 发布准备 → 已发布 → 复盘沉淀`；记录平台、实际发布名称、内容形态、状态、链接、账号、日期与关联作品。内置 30 个平台预设，不自动调用外部平台发布。
 - **内容作品版本（仅 DSH 对话）**：博文、视频、动画、幻灯片、卡片各有版本、阶段、生产工作流、来源对话、产物路径和版本历史。只在已关联的 DSH 对话中确定性识别明确交付的产物，并跨分支去重；Grok Bot 等外部工具的作品仅手动登记，工作流字段如实留痕。
 - **自动归档（0.3.1）**：Agent 通过工具创建项目时自动关联当前对话；已关联的活跃对话在助手回复 / 回合结束后（防抖）做增量扫描。内容作品规则保持五类；另外由独立确定性识别器捕获明确发布声明中的 npm 包、GitHub Release 与本地发布包，分别写入版本记录、发布记录和资料素材，带来源会话、消息序号、证据片段与 `origin: "auto-capture"`。只读用户可见文字，不调用模型，不覆盖手动记录，重复扫描幂等。
-- **项目搜索文件夹（0.3.14）**：在项目详情的「环节产出」页可以添加 / 移除自己的本地搜索文件夹（绝对路径，每项目最多 20 个）并立即扫描；提醒设置里还可配置所有项目通用的默认搜索文件夹。扫描是只读的：递归查找与项目名称/标签匹配的文件名或子目录，项目同名文件夹内的支持文件全部纳入；支持常见文档、表格、演示、图片、媒体、压缩包、代码/Notebook、配置与科研数据格式。跳过隐藏项、符号链接、依赖/构建/缓存/版本库目录；深度上限 6、最多访问 20,000 个目录项、单项目单次最多纳入 300 个匹配文件（取最新）。结果并入插件管理的自动条目并沿用现有阶段分类；手工 `outputs.v1.json` 条目永不被改写，扫描返回 `protected: true`。移除文件夹不会删除已归入的文件链接。新增接口 `POST /projects/:id/folders`、`DELETE /projects/:id/folders`、`POST /projects/:id/scan-folders` 与网关动作 `add_folder` / `remove_folder` / `scan_folders`。
+- **项目搜索文件夹（0.3.15）**：在项目详情的「环节产出」页可以添加 / 移除自己的本地搜索文件夹（绝对路径，每项目最多 20 个）并立即扫描；提醒设置里还可配置所有项目通用的默认搜索文件夹。扫描是只读的：递归查找与项目名称/标签匹配的文件名或子目录，项目同名文件夹内的支持文件全部纳入；支持常见文档、表格、演示、图片、媒体、压缩包、代码/Notebook、配置与科研数据格式。跳过隐藏项、符号链接、依赖/构建/缓存/版本库目录；深度上限 6、最多访问 20,000 个目录项、单项目单次最多纳入 300 个匹配文件（取最新）。结果并入插件管理的自动条目并沿用现有阶段分类；手工 `outputs.v1.json` 条目永不被改写，扫描返回 `protected: true`。移除文件夹不会删除已归入的文件链接。新增接口 `POST /projects/:id/folders`、`DELETE /projects/:id/folders`、`POST /projects/:id/scan-folders` 与网关动作 `add_folder` / `remove_folder` / `scan_folders`。
 - **中英双语（0.3.1）**：界面静态文案、服务端下发的项目类型/阶段/平台等标签、日期格式与插件详情跟随 DSH 当前语言切换中文或 English；无需安装第二个语言包。
 - **双击就地编辑（0.3.1）**：项目概览中标题、简介、当前近况、开发初衷、目标用户、成功标准、规划设计、阶段范围与明确不做支持双击直接编辑，Enter 保存单行、Ctrl/Cmd+Enter 或失焦保存多行、Esc 取消；完整字段仍可在「编辑档案」弹窗修改。
 - **归档项目**：索引、统计与筛选中独立保留「已归档」；归档不删档案、版本、作品和对话快照，也不参与自动整理，可一键恢复。
@@ -39,7 +39,7 @@
 
 ## 安装与许可
 
-**Project Workbench Plus（项目工作台增强版）** 为独立增强分支 `dsh-project-workbench-plus@0.3.14`（基于 `dsh-project-workbench` 0.2.0）：最新已发布 GitHub Release 与 npm latest 均为 0.3.14，可用 `dsh plugin add dsh-project-workbench-plus`、`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.14/dsh-project-workbench-plus-0.3.14.tgz` 或 `dsh plugin add github:sam920/dsh-project-workbench-plus`；仓库见 https://github.com/sam920/dsh-project-workbench-plus 。兼容 DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1`（已验证 `0.3.0-rc.5`，并在 `0.4.0-rc.2` 上完成回归）。MIT License，© 2026 B3DDD（见 `LICENSE` 与 `NOTICE.md`）。注意：本包不是 [Administrator-Y/dsh-workbench-plus](https://github.com/Administrator-Y/dsh-workbench-plus)（后者是侧栏/状态条等 UI 增强），安装时请认准完整包名 `dsh-project-workbench-plus`。
+**Project Workbench Plus（项目工作台增强版）** 为独立增强分支 `dsh-project-workbench-plus@0.3.15`（基于 `dsh-project-workbench` 0.2.0）：最新已发布 GitHub Release 与 npm latest 均为 0.3.15，可用 `dsh plugin add dsh-project-workbench-plus`、`dsh plugin add https://github.com/sam920/dsh-project-workbench-plus/releases/download/v0.3.15/dsh-project-workbench-plus-0.3.15.tgz` 或 `dsh plugin add github:sam920/dsh-project-workbench-plus`；仓库见 https://github.com/sam920/dsh-project-workbench-plus 。兼容 DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1`（已验证 `0.3.0-rc.5`，并在 `0.4.0-rc.2` 上完成回归）。MIT License，© 2026 B3DDD（见 `LICENSE` 与 `NOTICE.md`）。注意：本包不是 [Administrator-Y/dsh-workbench-plus](https://github.com/Administrator-Y/dsh-workbench-plus)（后者是侧栏/状态条等 UI 增强），安装时请认准完整包名 `dsh-project-workbench-plus`。
 
 ## Plus 增强（相对上游 0.2.0）
 

@@ -832,7 +832,13 @@ window.__ModuleLoader__.load({
     "归入中…": "Filing…",
     "归入失败": "Failed to file",
     "已归入「{0}」": "Filed under “{0}”",
-    "只会记录到工作台状态，不会改写你的 outputs.v1.json。": "This is stored in workbench state only; your outputs.v1.json is not rewritten."
+    "只会记录到工作台状态，不会改写你的 outputs.v1.json。": "This is stored in workbench state only; your outputs.v1.json is not rewritten.",
+    "选择文件夹…": "Choose folder…",
+    "选择中…": "Choosing…",
+    "打开系统文件夹选择框": "Open the system folder picker",
+    "无法打开文件夹选择框": "Unable to open the folder picker",
+    "当前系统无法打开文件夹选择框，请直接填写绝对路径": "The folder picker is unavailable on this system; please enter the absolute path directly.",
+    "输入文件夹绝对路径，或点击「选择文件夹」": "Enter an absolute folder path, or click “Choose folder”"
 }
 
     let ACTIVE_LOCALE = (function () {
@@ -2208,10 +2214,9 @@ window.__ModuleLoader__.load({
       const isArchived = project.status === 'archived'
       const foldKey = value => String(value || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
       const statusFor = folder => safeArray(last && last.folders).find(item => item && foldKey(item.path) === foldKey(folder)) || null
-      async function addFolder() {
-        const value = folderDraft.trim()
+      async function addFolderPath(rawValue) {
+        const value = String(rawValue ?? '').trim()
         if (!value) { uiStore.notify(T('请先填写或粘贴文件夹的绝对路径'), 'error'); return }
-        if (busy) return
         setBusy('add')
         try {
           const data = await post(`/projects/${project.id}/folders`, { path: value })
@@ -2221,6 +2226,32 @@ window.__ModuleLoader__.load({
           else uiStore.notify(T`已添加文件夹，并发现 ${Number(data.scan?.added || 0)} 个新文件`, 'success')
         } catch (error) { uiStore.notify(String(error?.message || error || T('添加失败')), 'error') }
         setBusy('')
+      }
+      async function pickFolder() {
+        if (busy) return
+        setBusy('pick')
+        try {
+          const response = await fetch(`${API}/pick-folder`, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { accept: 'application/json', 'content-type': 'application/json' },
+            body: '{}',
+          })
+          const data = await response.json().catch(() => null)
+          if (!response.ok || !data || !data.ok) throw new Error(data?.error?.message || T('无法打开文件夹选择框'))
+          const picked = String(data.path || '').trim()
+          setBusy('')
+          if (!picked) return
+          setFolderDraft(picked)
+          await addFolderPath(picked)
+          return
+        } catch (error) { uiStore.notify(String(error?.message || error || T('无法打开文件夹选择框')), 'error') }
+        setBusy('')
+      }
+      async function addFolder() {
+        if (busy) return
+        const value = folderDraft.trim()
+        if (!value) { await pickFolder(); return }
+        await addFolderPath(value)
       }
       async function scanFolders() {
         if (busy) return
@@ -2253,13 +2284,15 @@ window.__ModuleLoader__.load({
         h('div', { className: 'pw-folder-add' },
           h('input', {
             type: 'text', className: 'pw-input', spellCheck: false, disabled: isArchived || Boolean(busy),
-            placeholder: T('输入文件夹绝对路径，例如 D:/资料/项目文档'),
+            placeholder: T('输入文件夹绝对路径，或点击「选择文件夹」'),
             'aria-label': T('搜索文件夹绝对路径'),
             value: folderDraft,
             onChange: e => setFolderDraft(e.target.value),
             onKeyDown: e => { if (e.key === 'Enter') { e.preventDefault(); void addFolder() } },
           }),
-          h('button', { type: 'button', className: 'pw-btn pw-btn--primary', disabled: isArchived || Boolean(busy) || !folderDraft.trim(), onClick: addFolder },
+          h('button', { type: 'button', className: 'pw-btn', disabled: isArchived || Boolean(busy), onClick: pickFolder, title: T('打开系统文件夹选择框') },
+            h(Icon, { name: 'folder', size: 13 }), busy === 'pick' ? T('选择中…') : T('选择文件夹…')),
+          h('button', { type: 'button', className: 'pw-btn pw-btn--primary', disabled: isArchived || Boolean(busy), onClick: addFolder, title: folderDraft.trim() ? T('添加并扫描') : T('打开系统文件夹选择框') },
             h(Icon, { name: 'plus', size: 13 }), busy === 'add' ? T('添加中…') : T('添加并扫描'))),
         folders.length === 0
           ? h('p', { className: 'pw-folder-empty' }, T('还没有添加搜索文件夹。添加后，这里会列出扫描范围和最近一次扫描结果。'))

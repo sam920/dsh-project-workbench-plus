@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.15
+
+- Native folder picker for the project search-folder panel: a new `选择文件夹…` button and the `添加并扫描` button (when the input is empty) call `POST /project-workbench/api/pick-folder`, which opens the OS folder chooser and returns the selected absolute path; the UI fills the path and immediately adds + scans it. Manual absolute-path input still works.
+- Cross-platform picker (`lib/folder-picker.js`): Windows `powershell.exe -STA` + `Shell.Application.BrowseForFolder` (encoded command, UTF-8 path), macOS `osascript choose folder`, Linux `zenity` with `kdialog` fallback. Cancel returns an empty path; unsupported systems report a friendly message asking for a pasted path. Dialog timeout 5 minutes; request goes through the authenticated same-origin Workbench API.
+- Tests: 46 total, adding picker invocation/encoding/normalization/cancel/Linux-fallback/unsupported-platform coverage.
+
 ## 0.3.14
 
 - Pending outputs are now directly assignable from the UI: clicking a 待归入 file title opens a stage-picker dialog listing the project's stages; choosing one saves `project.outputAssignments[familyKey] = {stage, title, path, at}` in `state.v1.json`, records a journal/history entry, invalidates the hub cache and moves the item into the selected stage in the read-only exporter snapshot. `outputs.v1.json` is still never rewritten.
